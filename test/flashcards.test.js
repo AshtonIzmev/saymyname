@@ -109,15 +109,13 @@ function ecrituresFaites(page) {
   }));
 }
 
-// Rendre l'enfant n° deckIndex actif (par l'écran des enfants), puis lancer.
+// Rendre l'enfant n° deckIndex actif : une tape sur sa puce, au départ.
 async function choisirEnfant(page, deckIndex) {
   const deck = "deck-" + (deckIndex + 1);
   await page.waitForSelector("#vue-depart:not([hidden])");
   if (await page.evaluate(() => flashcards.enfantActif) === deck) return;
-  await page.click("#changer-enfant");
-  await page.click("[data-choisir='" + deck + "']");
-  await page.click("#enfants-retour");
-  await page.waitForSelector("#vue-depart:not([hidden])");
+  await page.click(".puce-enfant[data-enfant='" + deck + "']");
+  await page.waitForFunction((d) => flashcards.enfantActif === d, deck);
 }
 
 async function commencerSeance(page, deckIndex, mode) {
@@ -194,7 +192,7 @@ test("enfants : premier lancement, ajouter, choisir l'actif, le retrouver au rec
   assert.equal(await page.getAttribute("[data-choisir='deck-1']", "aria-pressed"), "true");
   await page.click("#enfants-retour");
   assert.match(await page.textContent("#enfant-actif"), /Léa/);
-  assert.equal((await page.textContent("#changer-enfant")).trim(), "Enfants");
+  assert.equal((await page.textContent("#changer-enfant")).trim(), "Ajouter un enfant");
   assert.match(await page.textContent("#mode-info"), /3 cartes pour cette séance/);
 
   // Un deuxième : ajouté, pas actif tant qu'on ne le choisit pas.
@@ -207,7 +205,7 @@ test("enfants : premier lancement, ajouter, choisir l'actif, le retrouver au rec
   assert.equal(await page.getAttribute("[data-choisir='deck-1']", "aria-pressed"), "false");
   await page.click("#enfants-retour");
   assert.match(await page.textContent("#enfant-actif"), /Sami/);
-  assert.equal((await page.textContent("#changer-enfant")).trim(), "Changer d'enfant");
+  assert.equal((await page.textContent("#changer-enfant")).trim(), "Gérer les enfants");
 
   // L'enfant actif est retenu sur l'appareil.
   await ecrituresFaites(page);
@@ -249,6 +247,73 @@ test("enfants : premier lancement, ajouter, choisir l'actif, le retrouver au rec
   await page.click("#ajouter-enfant");
   const noe = await page.evaluate(() => Object.values(Stockage.etat.decks).find((d) => d.name === "Noé").id);
   assert.equal(await page.evaluate((id) => !!Stockage.entree(id, "carte-x"), noe), true);
+  assert.deepEqual(erreurs, []);
+  await contexte.close();
+});
+
+test("départ : changer d'enfant d'une tape, chacun sa couleur, son filtre et son dernier mode ; raccourcis rappelés", async () => {
+  const { page, contexte, erreurs } = await ouvrirAvecEnfants("/flashcards/index.html", null, ["Léa", "Sami", "Noé"]);
+  await page.waitForSelector("#vue-depart:not([hidden])");
+  // Tous les enfants au départ, l'actif coché.
+  const puces = await page.$$eval(".puce-enfant", (bs) => bs.map((b) => [b.dataset.enfant, b.getAttribute("aria-checked")]));
+  assert.deepEqual(puces, [["deck-1", "true"], ["deck-2", "false"], ["deck-3", "false"]]);
+  // Trois couleurs différentes, enregistrées dans les paquets (elles suivent la sauvegarde).
+  const couleurs = await page.evaluate(() => Object.values(Stockage.etat.decks).map((d) => d.color));
+  assert.equal(new Set(couleurs).size, 3, "une couleur par enfant : " + couleurs);
+  const theme = () => page.evaluate(() => [getComputedStyle(document.documentElement).getPropertyValue("--enfant").trim(),
+    getComputedStyle(document.documentElement).backgroundColor]);
+  const [c1, fond1] = await theme();
+  assert.equal(c1, couleurs[0]);
+
+  // Une tape : Sami joue, sans passer par l'écran des enfants.
+  await page.click(".puce-enfant[data-enfant='deck-2']");
+  assert.equal(await page.evaluate(() => flashcards.enfantActif), "deck-2");
+  assert.equal(await page.isVisible("#vue-depart"), true);
+  assert.equal(await page.getAttribute(".puce-enfant[data-enfant='deck-2']", "aria-checked"), "true");
+  const [c2, fond2] = await theme();
+  assert.equal(c2, couleurs[1]);
+  assert.notEqual(fond2, fond1, "le départ change de teinte avec l'enfant");
+
+  // Le filtre est retenu par enfant : Chiffres pour Sami, Tout pour Léa.
+  await page.click("#filtre [data-filtre='nombres']");
+  await page.keyboard.press("1");
+  assert.equal(await page.evaluate(() => flashcards.enfantActif), "deck-1", "touche 1 → le premier enfant");
+  assert.equal(await page.getAttribute("#filtre [data-filtre='tout']", "aria-checked"), "true");
+  await page.keyboard.press("2");
+  assert.equal(await page.getAttribute("#filtre [data-filtre='nombres']", "aria-checked"), "true");
+  await page.keyboard.press("8");
+  assert.equal(await page.evaluate(() => flashcards.enfantActif), "deck-2", "une touche sans enfant ne fait rien");
+
+  // Le dernier mode est marqué, et Entrée le relance.
+  assert.equal(await page.isVisible("#mode-montrer .tuile-marque"), true);
+  assert.equal(await page.isVisible("#mode-choisir .tuile-marque"), false);
+  await page.evaluate(() => { flashcards.config.verrouFini = 10; });
+  // Entrée, alors que le bouton « Chiffres » a encore le focus.
+  await page.keyboard.press("Enter");
+  await page.waitForSelector("#vue-enfant:not([hidden])");
+  assert.equal(await page.evaluate(() => [flashcards.seance.deck, flashcards.seance.mode, flashcards.seance.filtre].join()), "deck-2,show,nombres");
+  // L'écran de la séance porte la teinte de l'enfant.
+  assert.equal(await page.evaluate(() => getComputedStyle(document.getElementById("vue-enfant")).backgroundColor), fond2);
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("Escape");
+  await page.waitForSelector("#vue-depart:not([hidden])");
+
+  // Les raccourcis sont rappelés au départ.
+  const rappel = await page.textContent("#raccourcis");
+  for (const t of ["→", "↑", "←", "su", "hésitant", "pas su", "Échap", "deux doigts"]) assert.ok(rappel.includes(t), "raccourci absent : " + t);
+
+  // La couleur se change dans l'écran des enfants.
+  await page.click("#changer-enfant");
+  await page.click(".paquet-reglage[data-deck='deck-3'] .nuance[title='sarcelle']");
+  assert.equal(await page.evaluate(() => Stockage.etat.decks["deck-3"].color), "#00796b");
+  assert.equal(await page.getAttribute(".paquet-reglage[data-deck='deck-3'] .nuance[title='sarcelle']", "aria-checked"), "true");
+  // Les cartes par jour, aux boutons − et +, bornées.
+  const cap = page.locator(".paquet-reglage[data-deck='deck-3'] input[type='number']");
+  await page.click(".paquet-reglage[data-deck='deck-3'] .pas[aria-label='Une carte de plus']");
+  assert.equal(await cap.inputValue(), "7");
+  assert.equal(await page.evaluate(() => Stockage.etat.decks["deck-3"].daily_cap), 7);
+  await page.click(".paquet-reglage[data-deck='deck-3'] .pas[aria-label='Une carte de moins']");
+  assert.equal(await page.isDisabled(".paquet-reglage[data-deck='deck-3'] .pas[aria-label='Une carte de moins']"), true, "6 est le minimum");
   assert.deepEqual(erreurs, []);
   await contexte.close();
 });

@@ -149,11 +149,13 @@
   // Un enfant de plus : un paquet à lui, avec toutes les cartes en boîte 1.
   // Identifiants « deck-1 », « deck-2 »… dans l'ordre d'ajout, jamais réutilisés
   // tant que le paquet existe.
-  function ajouterPaquet(nom) {
+  // `champs` complète le paquet (la couleur de l'enfant, par exemple).
+  function ajouterPaquet(nom, champs) {
     const maintenant = Date.now();
     let n = 1;
     while (etat.decks["deck-" + n]) n++;
-    const paquet = { id: "deck-" + n, name: nom, photo: null, daily_cap: Planificateur.PLAFOND_DEFAUT, created_at: maintenant, updated_at: maintenant };
+    const paquet = Object.assign({ id: "deck-" + n, name: nom, photo: null, daily_cap: Planificateur.PLAFOND_DEFAUT },
+      champs || {}, { id: "deck-" + n, created_at: maintenant, updated_at: maintenant });
     etat.decks[paquet.id] = paquet;
     for (const id of Object.keys(etat.cards))
       etat.deck_cards[cleEntree(paquet.id, id)] = Planificateur.nouvelleEntree(paquet.id, id, maintenant);

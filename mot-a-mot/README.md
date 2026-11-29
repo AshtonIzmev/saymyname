@@ -1,10 +1,11 @@
 # Mot à Mot
 
 Un support d'attention conjointe pour un enfant de deux ans et son parent, sur
-tablette e-ink couleur. Une image au centre, ses quatre plus proches voisines aux
-coins. L'enfant nomme l'image du centre à voix haute ; **l'enfant désigne un
-coin** (« lequel tu veux ? »), le parent le tape, ou l'enfant lui-même ; ce coin
-devient le centre. Indéfiniment.
+tablette e-ink couleur. Une image au centre, ses **neuf** plus proches voisines
+autour : dix images en tout (cinq, avec quatre voisines aux coins, d'un bouton de
+la barre). L'enfant nomme l'image du centre à voix haute ; **l'enfant désigne
+une voisine** (« lequel tu veux ? »), le parent la tape, ou l'enfant lui-même ;
+elle devient le centre. Indéfiniment.
 
 L'application n'enseigne rien et ne parle pas : aucun texte sur le plateau, aucun
 son, aucun score. Elle affiche, et c'est tout.
@@ -13,7 +14,7 @@ son, aucun score. Elle affiche, et c'est tout.
 
 À deux ans, pointer est le geste central de l'attention conjointe : c'est l'enfant
 qui choisit où l'on va. Le parent nomme l'image du centre si l'enfant ne la nomme
-pas, attend, puis demande « lequel tu veux ? » et tape le coin que l'enfant montre.
+pas, attend, puis demande « lequel tu veux ? » et tape l'image que l'enfant montre.
 Quand l'enfant tape lui-même, très bien : un **temps mort d'une seconde et demie**
 suit chaque navigation au doigt (`CONFIG.attenteEntreNavigations`, en
 millisecondes ; 0 pour le retirer). Un tapotement en rafale ne fait donc défiler
@@ -28,13 +29,25 @@ du jeu, `index.html` à la racine). Un seul fichier, sans build, sans réseau,
 depuis un `file://`. Sur la liseuse : WebView ou Chromium en plein écran / kiosque.
 
 Commandes du parent (barre du bas) : **Jeux** (retour à l'écran de choix du jeu),
-**Retour** (historique), **Au hasard**,
+**Retour** (historique), **Au hasard**, **10 images** / **5 images** (neuf ou
+quatre voisines ; l'historique repart à chaque bascule),
 **E-ink** (aperçu : blanc pur, noir pur, aplats sans teinte, fils épaissis).
-Le réglage e-ink est mémorisé si le stockage local le permet ; sinon tout
-fonctionne quand même.
+Le nombre d'images et le réglage e-ink sont mémorisés si le stockage local le
+permet ; sinon tout fonctionne quand même, à dix images.
 
-Raccourcis de développement : `1`–`4` pour les coins, `Espace` pour le hasard,
-`Retour arrière` pour revenir.
+Raccourcis clavier : `1`–`9` pour les voisines (dans l'ordre de lecture : de
+haut en bas, puis de gauche à droite), `Espace` pour le hasard, `Retour arrière`
+pour revenir.
+
+## La disposition
+
+Les cercles font le tour du plateau : un à chaque coin, les autres répartis sur
+les bords au prorata de leur longueur (en paysage, plus en haut et en bas ; en
+portrait, plus sur les côtés). La plaque du centre est la plus grande qui reste
+à distance de tous les cercles. Diamètre des cercles : 20 % du plus petit côté
+de l'écran, réduit seulement si deux voisins se touchaient sur un écran très
+allongé. Tout est calculé en pixels par le script, à chaque redimensionnement
+(`disposer()`), jamais estimé en CSS.
 
 ## Ajouter une notion
 
@@ -70,7 +83,7 @@ chemin :
 ["img/chien.webp", "chien", "animal", ["poil", "pattes", "queue", "maison", "brun"]],
 ```
 
-Les images à chemin sont préchargées au démarrage, donc le remplacement des cinq
+Les images à chemin sont préchargées au démarrage, donc le remplacement des dix
 images reste un seul repaint. Emoji et chemins peuvent coexister pendant la
 transition.
 
@@ -82,14 +95,14 @@ La proximité se calcule sur les étiquettes, pas sur la famille :
 score(a, b) = 3 × |étiquettes communes| + 2 × (même famille) + aléa dans [0 ; 1.6]
 ```
 
-Les quatre voisines d'un centre sont les meilleurs scores, hors centre précédent
-et hors coins qu'on vient d'afficher, avec **au plus deux voisines de la famille
-du centre**. Chacune de ces règles est commentée dans le code ; aucune n'est
+Les voisines d'un centre (neuf, ou quatre) sont les meilleurs scores, hors centre
+précédent et hors voisines qu'on vient d'afficher, avec **au plus la moitié de
+voisines de la famille du centre** (quatre sur neuf, deux sur quatre). Chacune de ces règles est commentée dans le code ; aucune n'est
 décorative.
 
 Critère de qualité, vérifié par test : une marche aléatoire de 50 pas depuis
 n'importe quel départ visite au moins 4 familles sur 5 et au moins 25 notions
-distinctes. Si ce test échoue après un ajout, ce sont les étiquettes qu'il faut
+distinctes, à neuf comme à quatre voisines. Si ce test échoue après un ajout, ce sont les étiquettes qu'il faut
 revoir (une étiquette posée sur trop de notions crée un aimant), pas l'algorithme.
 
 ## Rendu e-ink

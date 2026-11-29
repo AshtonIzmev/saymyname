@@ -8,8 +8,8 @@ e-ink de Mot à Mot.
 | Chemin | Quoi |
 | --- | --- |
 | `index.html` | **Choisir un jeu** : deux grandes tuiles, Mot à Mot et Flashcards. |
-| `mot-a-mot/` | **Mot à Mot** : une image au centre, quatre voisines aux coins, sur liseuse e-ink. Voir [`mot-a-mot/README.md`](mot-a-mot/README.md). |
-| `flashcards/` | **Flashcards** : mots, lettres et chiffres en français, une boîte de Leitner par enfant (autant d'enfants qu'on veut, un actif à la fois). Aucun son. Le parent mène, un souffleur lui dit quand donner le mot et quand le demander ; lettres, couleurs, formes et chiffres 4–5 attendent en réserve. Données sur l'appareil, sauvegarde par export / import d'un fichier. Voir [`flashcards/README.md`](flashcards/README.md). |
+| `mot-a-mot/` | **Mot à Mot** : une image au centre, neuf voisines autour (dix images ; cinq au choix), sur liseuse e-ink. Voir [`mot-a-mot/README.md`](mot-a-mot/README.md). |
+| `flashcards/` | **Flashcards** : mots, lettres et chiffres en français, une boîte de Leitner par enfant (autant d'enfants qu'on veut, un actif à la fois, qu'on change d'une tape au départ ; chacun sa couleur). Aucun son. Le parent mène, un souffleur lui dit quand donner le mot et quand le demander ; lettres, couleurs, formes et chiffres 4–5 attendent en réserve. Données sur l'appareil, sauvegarde par export / import d'un fichier. Voir [`flashcards/README.md`](flashcards/README.md). |
 | `polices/` | **Police emoji embarquée** : Noto Color Emoji réduite aux emoji des deux jeux (131 Ko). Sans elle, chaque appareil dessine les emoji avec sa police système, et une tablette de quelques années n'a pas les plus récents : la carte reste vide. Fabriquée par `polices/emoji/fabriquer.py`. |
 | `sw.js`, `manifest.webmanifest` | Installation sur l'écran d'accueil et démarrage hors ligne. |
 

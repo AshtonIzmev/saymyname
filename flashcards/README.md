@@ -35,28 +35,46 @@ Y aller doucement. La première semaine :
 
 ## Une séance
 
-1. **Départ** : l'enfant actif en tête (photo et prénom), *Changer d'enfant* pour
-   en prendre un autre (voir *Les enfants*).
+1. **Départ** : tous les enfants en tête, une puce chacun (photo, prénom, sa
+   couleur). **Une tape sur une puce** et c'est cet enfant qui joue, sans autre
+   écran ; au clavier, `1` à `9`. *Gérer les enfants* ouvre l'écran *Enfants*.
 2. **Mode** : *Montrer* ou *Choisir*, juste dessous. Au-dessus, *Tout / Lettres /
    Chiffres* ; un filtre n'apparaît que si l'enfant a des cartes actives de ce type
-   (au départ, seulement *Chiffres*, pour 1 à 3).
+   (au départ, seulement *Chiffres*, pour 1 à 3). Le filtre et le dernier mode
+   sont retenus **par enfant** : la tuile du dernier mode est marquée, et
+   `Entrée` la relance.
 3. C'est parti. La séance s'arrête au plafond du jour (6 cartes par défaut, 6 à 15)
    ou par un appui long du parent, à deux doigts. L'écran affiche « fini » et reste
    verrouillé 30 secondes. Il vaut mieux qu'ils en redemandent. S'il n'y a rien à
    montrer (plafond atteint, tout vu, tout au repos), le départ le dit et
    on reste là : pas de « fini » verrouillé pour un appui de trop.
 
+Sous les tuiles, un encadré rappelle les raccourcis de la séance (`→` su, `↑`
+hésitant, `←` pas su, `↓` suivant, `1` / `2`, `Échap`) et leurs équivalents à
+deux doigts.
+
+### Un écran par enfant
+
+Chaque enfant a **sa couleur** (six au choix, la première libre est donnée à
+l'ajout). Elle borde sa puce et sa fiche, colore les filtres et les tuiles de
+son départ, et teinte à peine le papier de son départ et de son écran de
+séance : le parent voit d'un coup d'œil à qui est la séance, sans rien lire.
+Elle est enregistrée dans le paquet et suit donc la sauvegarde ; un paquet
+d'avant les couleurs en reçoit une d'après son rang. Le filtre et le dernier
+mode, eux, sont des habitudes de l'appareil (stockage local, par enfant).
+
 ## Les enfants
 
-L'écran *Enfants* (bouton *Changer d'enfant* / *Enfants* du départ, ou
+L'écran *Enfants* (*Gérer les enfants* / *Ajouter un enfant* au départ, ou
 *Parent → Réglages → Gérer les enfants*) :
 
 - **Ajouter un enfant** : un prénom suffit. Il reçoit toutes les cartes de
   l'appareil en boîte 1 (celles en réserve restent en réserve), un plafond de 6
   cartes par jour, et commence comme un paquet neuf (trois mots).
-- **Choisir** l'enfant actif : c'est sa séance qui part du départ. Retenu sur
-  l'appareil, d'une ouverture à l'autre.
-- Pour chacun : **prénom**, **photo** (toucher le rond), **cartes par jour**.
+- **Faire jouer** un enfant (ou, plus court, sa puce au départ) : c'est sa
+  séance qui part du départ. Retenu sur l'appareil, d'une ouverture à l'autre.
+- Pour chacun : **prénom**, **photo** (toucher le rond), **cartes par jour**
+  (boutons − et +, de 6 à 15), **couleur**.
 - **Retirer** un enfant, après confirmation : ses boîtes, séances, révisions et
   sa photo sont effacées de l'appareil. Les cartes restent.
 
@@ -133,8 +151,9 @@ appuyé, une paume posée ne font rien.
 
 En mode *Choisir*, glisser →, ↑ ou ← remplace la note automatique.
 
-Au clavier (développement) : flèches, `Échap` (fin), `1` / `2` (toucher l'image
-de gauche / droite).
+Au clavier (rappelé au départ) : flèches comme les glissements, `Échap` (fin),
+`1` / `2` (toucher l'image de gauche / droite). Au départ : `1`–`9` change
+d'enfant, `Entrée` relance son dernier mode.
 
 ## Côté parent
 

@@ -15,12 +15,11 @@
 :root {
   --fil: 2px;                /* épaisseur des fils pointillés */
   --barre: 48px;             /* hauteur de la barre du père */
-  --diametre: 20vmin;        /* cercles : 20 % du plus petit côté de l'écran */
-  /* Côté de la plaque centrale : la hauteur de la ligne du milieu (2/4 du
-     plateau), plafonnée par la largeur de la colonne du milieu (1.6/3.6) pour
-     rester carrée en portrait. Exprimé en unités de fenêtre plutôt qu'en unités
-     de conteneur pour tourner sur les WebView anciennes des liseuses. */
-  --cote: min(calc(100vw * 1.6 / 3.6), calc((100vh - var(--barre)) / 2));
+  /* Diamètre des cercles et côté de la plaque centrale : calculés par le
+     script (disposer()) selon la taille du plateau et le nombre de voisines,
+     puis posés ici en pixels. Les valeurs ci-dessous ne servent qu'avant. */
+  --diametre: 20vmin;
+  --cote: 40vmin;
   /* Papier : un blanc cassé chaud avec un grain léger, pour les écrans
      rétroéclairés où le blanc pur fatigue. La dalle e-ink, elle, n'éblouit
      pas et ne sait pas rendre un grain (elle le tramerait en bruit) : en
@@ -56,9 +55,6 @@ body {
   position: relative;
   flex: 1 1 auto;
   min-height: 0;
-  display: grid;
-  grid-template-columns: 1fr 1.6fr 1fr;
-  grid-template-rows: 1fr 2fr 1fr;
   /* Fond posé ici et non hérité du body : le voile de l'aperçu e-ink se mélange
      avec le contenu de ce groupe isolé, il lui faut donc un fond opaque. */
   background: var(--grain) var(--papier);
@@ -77,21 +73,11 @@ body {
   stroke-dasharray: 3 9;
   stroke-linecap: butt;
 }
-.case {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 0;
-  min-height: 0;
-}
-#case-centre { grid-area: 2 / 2; }
-#case-1 { grid-area: 1 / 1; }
-#case-2 { grid-area: 1 / 3; }
-#case-3 { grid-area: 3 / 1; }
-#case-4 { grid-area: 3 / 3; }
 
+/* Chaque forme est placée par le script (left / top en pixels) : la plaque
+   au milieu, les cercles en couronne le long des bords du plateau. */
 .forme {
-  position: relative;
+  position: absolute;
   isolation: isolate;
   overflow: hidden;
   box-sizing: border-box;
@@ -103,8 +89,8 @@ body {
   background: var(--grain) var(--papier);
   border: 0;
 }
-/* Aucun cadre, ni au centre ni aux coins : les images seules, la grande au
-   milieu, les quatre petites autour, reliées par les fils. C'est la taille et
+/* Aucun cadre, ni au centre ni autour : les images seules, la grande au
+   milieu, les petites autour, reliées par les fils. C'est la taille et
    la position — pas une couleur, pas un texte — qui disent où est le moyeu.
    Les boîtes restent : la plaque carrée dimensionne l'image et ancre les fils ;
    le cercle est la cible tactile et la zone qui s'inverse à l'appui. */
@@ -204,21 +190,17 @@ html.eink #plateau::after {
 <body>
 
 <div id="plateau" oncontextmenu="return false">
-  <svg id="fils" aria-hidden="true">
-    <line id="fil-1"></line><line id="fil-2"></line>
-    <line id="fil-3"></line><line id="fil-4"></line>
-  </svg>
-  <div class="case" id="case-1"><div class="forme cercle" id="coin-1" data-coin="0"></div></div>
-  <div class="case" id="case-2"><div class="forme cercle" id="coin-2" data-coin="1"></div></div>
-  <div class="case" id="case-centre"><div class="forme plaque" id="centre"></div></div>
-  <div class="case" id="case-3"><div class="forme cercle" id="coin-3" data-coin="2"></div></div>
-  <div class="case" id="case-4"><div class="forme cercle" id="coin-4" data-coin="3"></div></div>
+  <svg id="fils" aria-hidden="true"></svg>
+  <div class="forme plaque" id="centre"></div>
+  <!-- Les cercles (coin-1 … coin-N) et leurs fils sont créés par le script,
+       selon le nombre de voisines : 9 par défaut, 4 au choix du parent. -->
 </div>
 
 <div id="barre">
   <button type="button" id="bouton-jeux">Jeux</button>
   <button type="button" id="bouton-retour" disabled>Retour</button>
   <button type="button" id="bouton-hasard">Au hasard</button>
+  <button type="button" id="bouton-images">10 images</button>
   <button type="button" id="bouton-eink" aria-pressed="false">E-ink</button>
 </div>
 
@@ -399,9 +381,15 @@ function score(a, b, alea) {
   return 3 * communs + (a[2] === b[2] ? 2 : 0) + alea() * 1.6;
 }
 
-// Quatre voisines de `centre`, hors `exclus` (identifiants), triées par score.
-function voisins(notions, centre, exclus, alea) {
+// Nombre de voisines autour du centre : 9 par défaut (dix images en tout).
+// Le parent peut revenir à 4 (cinq images) depuis la barre.
+const VOISINES_DEFAUT = 9;
+const VOISINES_PERMISES = [4, 9];
+
+// `nombre` voisines de `centre`, hors `exclus` (identifiants), triées par score.
+function voisins(notions, centre, exclus, alea, nombre) {
   alea = alea || Math.random;
+  nombre = nombre || VOISINES_DEFAUT;
   const candidats = [];
   for (const n of notions) {
     if (n === centre || n[1] === centre[1] || exclus.has(n[1])) continue;
@@ -409,38 +397,39 @@ function voisins(notions, centre, exclus, alea) {
   }
   candidats.sort((x, y) => y[1] - x[1]);
 
-  // Au plus deux voisines de la famille du centre. Sans cette limite, les
-  // animaux ont tant d'étiquettes en commun entre eux (poil, pattes, queue) que
-  // la promenade n'en sort plus. Le tableau ne prend que quatre voisines,
-  // donc au moins deux viennent d'ailleurs, à chaque pas.
+  // Au plus la moitié des voisines dans la famille du centre (deux sur quatre,
+  // quatre sur neuf). Sans cette limite, les animaux ont tant d'étiquettes en
+  // commun entre eux (poil, pattes, queue) que la promenade n'en sort plus :
+  // à chaque pas, au moins la moitié des voisines viennent d'ailleurs.
+  const plafondFamille = Math.floor(nombre / 2);
   const choisis = [];
   let memeFamille = 0;
   for (const [n] of candidats) {
-    if (choisis.length === 4) break;
+    if (choisis.length === nombre) break;
     if (n[2] === centre[2]) {
-      if (memeFamille >= 2) continue;
+      if (memeFamille >= plafondFamille) continue;
       memeFamille++;
     }
     choisis.push(n);
   }
-  // Contrainte relâchée si elle laisse moins de quatre candidats (petit tableau).
+  // Contrainte relâchée s'il reste trop peu de candidats (petit tableau).
   for (const [n] of candidats) {
-    if (choisis.length === 4) break;
+    if (choisis.length === nombre) break;
     if (!choisis.includes(n)) choisis.push(n);
   }
   return choisis;
 }
 
-// Un état = un centre et ses quatre coins. Le pas suivant écarte le centre
-// précédent et les quatre coins qu'on vient d'afficher : sans cela, deux images
+// Un état = un centre et ses voisines. Le pas suivant écarte le centre
+// précédent et les voisines qu'on vient d'afficher : sans cela, deux images
 // très proches se renvoient l'une à l'autre indéfiniment.
-function etatSuivant(notions, etat, vers, alea) {
+function etatSuivant(notions, etat, vers, alea, nombre) {
   const exclus = new Set();
   if (etat) {
     exclus.add(etat.centre[1]);
     for (const c of etat.coins) exclus.add(c[1]);
   }
-  return { centre: vers, coins: voisins(notions, vers, exclus, alea) };
+  return { centre: vers, coins: voisins(notions, vers, exclus, alea, nombre) };
 }
 
 validerNotions(NOTIONS);
@@ -467,15 +456,17 @@ validerNotions(NOTIONS);
     attenteEntreNavigations: 1500,
   };
 
+  const SVG = "http://www.w3.org/2000/svg";
   const plateau = document.getElementById("plateau");
   const plaque = document.getElementById("centre");
-  const cercles = [1, 2, 3, 4].map((i) => document.getElementById("coin-" + i));
-  const fils = [1, 2, 3, 4].map((i) => document.getElementById("fil-" + i));
   const svgFils = document.getElementById("fils");
   const voile = document.getElementById("voile");
   const boutonRetour = document.getElementById("bouton-retour");
   const boutonHasard = document.getElementById("bouton-hasard");
   const boutonEink = document.getElementById("bouton-eink");
+  const boutonImages = document.getElementById("bouton-images");
+  let cercles = [];
+  let fils = [];
 
   // Un nœud DOM par notion, construit une fois pour toutes et déplacé d'une
   // forme à l'autre : les <img> restent décodées, donc le repaint est immédiat
@@ -502,6 +493,13 @@ validerNotions(NOTIONS);
   let navigations = 0;
   let derniereNavigationAuDoigt = -Infinity;
 
+  // ---- Nombre de voisines : 9 (dix images) par défaut, 4 au choix ----
+  let nombre = VOISINES_DEFAUT;
+  try {
+    const memo = Number(localStorage.getItem("motamot.voisines"));
+    if (VOISINES_PERMISES.includes(memo)) nombre = memo;
+  } catch (_) {}
+
   function afficher(forme, notion) {
     const el = noeuds.get(notion[1]);
     if (forme.firstChild !== el || forme.childNodes.length !== 1) {
@@ -510,12 +508,14 @@ validerNotions(NOTIONS);
     }
   }
 
-  // Les cinq images changent dans la même tâche : un seul repaint.
+  // Toutes les images changent dans la même tâche : un seul repaint.
   function rendre() {
     afficher(plaque, etat.centre);
-    for (let i = 0; i < 4; i++) afficher(cercles[i], etat.coins[i]);
+    for (let i = 0; i < cercles.length; i++) {
+      if (etat.coins[i]) afficher(cercles[i], etat.coins[i]);
+      else cercles[i].textContent = "";
+    }
     boutonRetour.disabled = historique.length === 0;
-    mesurerFils();
   }
 
   function purgerDalle() {
@@ -531,7 +531,7 @@ validerNotions(NOTIONS);
 
   function aller(vers, garderHistorique) {
     if (garderHistorique !== false && etat) historique.push(etat);
-    etat = etatSuivant(NOTIONS, etat, vers);
+    etat = etatSuivant(NOTIONS, etat, vers, undefined, nombre);
     navigations++;
     if (CONFIG.flashAntiGhosting && navigations % CONFIG.flashToutesLes === 0) purgerDalle();
     rendre();
@@ -554,10 +554,128 @@ validerNotions(NOTIONS);
     rendre();
   }
 
-  // ---- Fils pointillés, mesurés et non estimés ----
-  // Les formes ont des tailles en vmin, en vw et en vh mélangés : aucun
-  // pourcentage ne prédit où tombe leur bord. On mesure, et on calcule
-  // l'intersection exacte du segment centre→centre avec chaque contour.
+  // ---- Les cercles et leurs fils, autant que de voisines ----
+  function construire() {
+    for (const c of cercles) c.remove();
+    svgFils.textContent = "";
+    cercles = [];
+    fils = [];
+    for (let i = 0; i < nombre; i++) {
+      const cercle = document.createElement("div");
+      cercle.className = "forme cercle";
+      cercle.id = "coin-" + (i + 1);
+      cercle.dataset.coin = String(i);
+      brancherCercle(cercle, i);
+      plateau.appendChild(cercle);
+      cercles.push(cercle);
+      const fil = document.createElementNS(SVG, "line");
+      fil.id = "fil-" + (i + 1);
+      svgFils.appendChild(fil);
+      fils.push(fil);
+    }
+    boutonImages.textContent = (nombre + 1) + " images";
+    disposer();
+  }
+
+  function changerNombre(n) {
+    if (!VOISINES_PERMISES.includes(n) || n === nombre) return;
+    nombre = n;
+    try { localStorage.setItem("motamot.voisines", String(n)); } catch (_) {}
+    // L'historique tient des états à l'ancien nombre d'images : il repart.
+    historique.length = 0;
+    const centre = etat && etat.centre;
+    etat = null;
+    construire();
+    if (centre) aller(centre, false); else auHasard();
+  }
+
+  // ---- Disposition, mesurée et non estimée ----
+  // Les cercles font le tour du plateau : un à chaque coin, les autres
+  // répartis sur les bords, au prorata de leur longueur. La plaque occupe le
+  // milieu, aussi grande que le permettent les cercles. Tout est recalculé à
+  // chaque redimensionnement, en pixels.
+  function positionsAutour(n, W, H, d, marge) {
+    const x0 = marge + d / 2, y0 = marge + d / 2;
+    const x1 = W - marge - d / 2, y1 = H - marge - d / 2;
+    const coins = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]; // sens horaire
+    if (n <= 4) return coins.slice(0, n);
+    const longueurs = [x1 - x0, y1 - y0, x1 - x0, y1 - y0]; // haut, droite, bas, gauche
+    const total = longueurs.reduce((a, b) => a + b, 0);
+    const reste = n - 4;
+    const parts = longueurs.map((l) => (reste * l) / total);
+    const parCote = parts.map(Math.floor);
+    let manque = reste - parCote.reduce((a, b) => a + b, 0);
+    [0, 1, 2, 3].sort((a, b) => (parts[b] - parCote[b]) - (parts[a] - parCote[a]) || a - b)
+      .forEach((k) => { if (manque > 0) { parCote[k]++; manque--; } });
+    const points = [];
+    for (let k = 0; k < 4; k++) {
+      const [ax, ay] = coins[k], [bx, by] = coins[(k + 1) % 4];
+      points.push([ax, ay]);
+      for (let j = 1; j <= parCote[k]; j++) {
+        const t = j / (parCote[k] + 1);
+        points.push([ax + t * (bx - ax), ay + t * (by - ay)]);
+      }
+    }
+    return points;
+  }
+
+  // Demi-côté de la plaque : le plus grand qui reste à `ecart` de chaque cercle.
+  function demiCotePlaque(points, cx, cy, r, ecart, plafond) {
+    let demi = plafond;
+    for (const [px, py] of points) {
+      const ax = Math.abs(px - cx), ay = Math.abs(py - cy);
+      // Plus grand h tel que la distance du point au carré [-h, h]² ≥ r + ecart.
+      let bas = 0, haut = demi;
+      for (let k = 0; k < 30; k++) {
+        const h = (bas + haut) / 2;
+        const dist = Math.hypot(Math.max(ax - h, 0), Math.max(ay - h, 0));
+        if (dist >= r + ecart) bas = h; else haut = h;
+      }
+      demi = Math.min(demi, bas);
+    }
+    return demi;
+  }
+
+  function disposer() {
+    const R = plateau.getBoundingClientRect();
+    const W = R.width, H = R.height;
+    if (W === 0 || H === 0) return;
+    const vmin = Math.min(window.innerWidth, window.innerHeight);
+    const petit = Math.min(W, H);
+    const marge = Math.max(8, 0.015 * petit);
+    const ecart = Math.max(16, 0.05 * petit);
+    // Cercles : 20 % du plus petit côté de l'écran, réduits seulement si les
+    // voisins se touchaient sur un écran très allongé.
+    let d = 0.2 * vmin;
+    let points = positionsAutour(cercles.length, W, H, d, marge);
+    for (let essai = 0; essai < 40; essai++) {
+      let proche = Infinity;
+      for (let i = 0; i < points.length; i++) {
+        const [ax, ay] = points[i], [bx, by] = points[(i + 1) % points.length];
+        if (points.length > 1) proche = Math.min(proche, Math.hypot(ax - bx, ay - by));
+      }
+      if (proche >= d * 1.2 || d < 0.08 * vmin) break;
+      d *= 0.95;
+      points = positionsAutour(cercles.length, W, H, d, marge);
+    }
+    // Numérotation dans le sens de la lecture : de haut en bas, puis de gauche
+    // à droite (touches 1 à 9). À quatre voisines : 1 2 en haut, 3 4 en bas.
+    points.sort((a, b) => (Math.round(a[1]) - Math.round(b[1])) || (a[0] - b[0]));
+
+    const cx = W / 2, cy = H / 2;
+    const demi = demiCotePlaque(points, cx, cy, d / 2, ecart, 0.3 * petit);
+    plateau.style.setProperty("--diametre", d + "px");
+    plateau.style.setProperty("--cote", 2 * demi + "px");
+    plaque.style.left = cx - demi + "px";
+    plaque.style.top = cy - demi + "px";
+    for (let i = 0; i < cercles.length; i++) {
+      cercles[i].style.left = points[i][0] - d / 2 + "px";
+      cercles[i].style.top = points[i][1] - d / 2 + "px";
+    }
+    mesurerFils();
+  }
+
+  // ---- Fils pointillés : l'intersection exacte avec chaque contour ----
   function intersectionPlaque(cx, cy, dx, dy, demi, rayon) {
     // Demi-côté `demi`, angles arrondis de rayon `rayon`.
     const t = demi / Math.max(Math.abs(dx), Math.abs(dy));
@@ -585,7 +703,7 @@ validerNotions(NOTIONS);
     const demi = P.width / 2;
     const rayonAngle = parseFloat(getComputedStyle(plaque).borderTopLeftRadius) || 0;
 
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < cercles.length; i++) {
       const C = cercles[i].getBoundingClientRect();
       const ccx = C.left + C.width / 2 - R.left;
       const ccy = C.top + C.height / 2 - R.top;
@@ -603,7 +721,7 @@ validerNotions(NOTIONS);
   }
 
   // ---- Le geste : appui = inversion, relâchement = navigation ----
-  cercles.forEach(function (cercle, i) {
+  function brancherCercle(cercle, i) {
     cercle.addEventListener("pointerdown", function (e) {
       if (!e.isPrimary) return;
       e.preventDefault();
@@ -626,7 +744,7 @@ validerNotions(NOTIONS);
     });
     cercle.addEventListener("pointercancel", function () { cercle.classList.remove("presse"); });
     cercle.addEventListener("lostpointercapture", function () { cercle.classList.remove("presse"); });
-  });
+  }
   // Le centre n'a volontairement aucun gestionnaire : le taper ne fait rien.
 
   // Retour à l'écran de choix du jeu (un niveau au-dessus).
@@ -635,6 +753,10 @@ validerNotions(NOTIONS);
   });
   boutonRetour.addEventListener("click", retour);
   boutonHasard.addEventListener("click", auHasard);
+  // 10 images ↔ 5 images, mémorisé comme l'e-ink.
+  boutonImages.addEventListener("click", function () {
+    changerNombre(nombre === 9 ? 4 : 9);
+  });
 
   // ---- Aperçu e-ink, mémorisé si le stockage le permet ----
   function appliquerEink(actif) {
@@ -648,25 +770,27 @@ validerNotions(NOTIONS);
   });
   let einkInitial = false;
   try { einkInitial = localStorage.getItem("motamot.eink") === "1"; } catch (_) {}
-  appliquerEink(einkInitial);
 
   // ---- Raccourcis de développement ----
   document.addEventListener("keydown", function (e) {
-    if (e.key >= "1" && e.key <= "4") naviguerCoin(Number(e.key) - 1);
+    if (e.key >= "1" && e.key <= "9") naviguerCoin(Number(e.key) - 1);
     else if (e.key === " ") { e.preventDefault(); auHasard(); }
     else if (e.key === "Backspace") { e.preventDefault(); retour(); }
   });
 
-  // ---- Redimensionnement : les fils sont remesurés, jamais interpolés ----
-  if (typeof ResizeObserver === "function") new ResizeObserver(mesurerFils).observe(plateau);
-  window.addEventListener("resize", mesurerFils);
-  window.addEventListener("orientationchange", mesurerFils);
+  // ---- Redimensionnement : tout est remesuré, jamais interpolé ----
+  if (typeof ResizeObserver === "function") new ResizeObserver(disposer).observe(plateau);
+  window.addEventListener("resize", disposer);
+  window.addEventListener("orientationchange", disposer);
 
   const motAMot = {
     config: CONFIG,
     purgerDalle: purgerDalle,
     rafraichirDalle: null,
-    mesurerFils: mesurerFils,
+    mesurerFils: disposer,
+    // Pour les tests : 9 voisines (dix images) ou 4 (cinq images).
+    changerNombre: changerNombre,
+    get nombre() { return nombre; },
     // Pour les tests et les journaux : aller à une notion par son identifiant.
     aller: function (id) {
       const n = NOTIONS.find(function (x) { return x[1] === id; });
@@ -678,6 +802,8 @@ validerNotions(NOTIONS);
   };
   window.motAMot = motAMot;
 
+  construire();
+  appliquerEink(einkInitial);
   auHasard();
 })();
 </script>

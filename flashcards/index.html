@@ -12,7 +12,7 @@
 </head>
 <body>
 
-<!-- ======================= Départ : l'enfant actif, le mode, c'est parti === -->
+<!-- ======================= Départ : qui joue, le mode, c'est parti ======== -->
 <section id="vue-depart" class="vue parent">
   <header class="entete">
     <a class="lien" id="lien-jeux" href="../index.html">← Jeux</a>
@@ -28,13 +28,30 @@
   <div class="modes">
     <button type="button" class="tuile-mode" id="mode-montrer" data-mode="show">
       <span class="tuile-titre">Montrer</span><span class="tuile-sous">« c'est quoi ? »</span>
+      <span class="tuile-marque" hidden>dernière fois · <kbd>Entrée</kbd></span>
     </button>
     <button type="button" class="tuile-mode" id="mode-choisir" data-mode="choice">
       <span class="tuile-titre">Choisir</span><span class="tuile-sous">« où est… ? »</span>
+      <span class="tuile-marque" hidden>dernière fois · <kbd>Entrée</kbd></span>
     </button>
   </div>
   <p id="mode-info" class="discret centre"></p>
   <p id="statut-depart" class="discret centre"></p>
+
+  <!-- Le rappel des raccourcis : pour le parent, avant de lancer. -->
+  <section id="raccourcis" class="raccourcis" aria-labelledby="raccourcis-titre">
+    <h2 id="raccourcis-titre">Pendant la séance</h2>
+    <dl class="touches">
+      <div><dt><kbd>→</kbd></dt><dd>su</dd></div>
+      <div><dt><kbd>↑</kbd></dt><dd>hésitant</dd></div>
+      <div><dt><kbd>←</kbd></dt><dd>pas su</dd></div>
+      <div><dt><kbd>↓</kbd></dt><dd>suivant <small>(Choisir, note auto)</small></dd></div>
+      <div><dt><kbd>1</kbd> <kbd>2</kbd></dt><dd>image de gauche / droite <small>(Choisir)</small></dd></div>
+      <div><dt><kbd>Échap</kbd></dt><dd>fin de séance</dd></div>
+    </dl>
+    <p class="discret">Au doigt, les mêmes gestes <b>à deux doigts</b> : glisser →, ↑, ←, ↓ ; appui long pour finir.</p>
+    <p class="discret" id="raccourcis-depart">Ici : <span class="changer"><kbd>1</kbd>–<kbd>9</kbd> change d'enfant, </span><kbd>Entrée</kbd> relance le dernier mode.</p>
+  </section>
 </section>
 
 <!-- ======================= Les enfants : ajouter, choisir l'actif ========== -->

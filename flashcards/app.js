@@ -50,6 +50,8 @@
 
   function afficherVue(id) {
     for (const v of document.querySelectorAll(".vue")) v.hidden = v.id !== id;
+    // Le fond suit la vue : teinté de la couleur de l'enfant au départ.
+    document.documentElement.dataset.vue = id;
   }
 
   // ======================================================================
@@ -113,6 +115,66 @@
     try { localStorage.setItem(CLE_ACTIF, id); } catch (_) {}
   }
 
+  // ---------- Chaque enfant a sa couleur ----------
+  // Elle teinte son départ, son écran de séance et sa fiche : on voit d'un
+  // coup d'œil à qui est la séance. Enregistrée dans le paquet (elle suit la
+  // sauvegarde) ; un paquet d'avant les couleurs en reçoit une selon son rang.
+  // Toutes assez foncées pour un texte blanc dessus.
+  const COULEURS = [
+    ["bleu", "#1f5fbf"], ["vert", "#2e7d32"], ["orange", "#b4530f"],
+    ["violet", "#6a3fb5"], ["framboise", "#c2185b"], ["sarcelle", "#00796b"],
+  ];
+  const PAPIER = [0xf6, 0xf1, 0xe7];
+  function couleurEnfant(p) {
+    if (p && /^#[0-9a-f]{6}$/i.test(p.color || "")) return p.color.toLowerCase();
+    const i = Math.max(0, paquets().findIndex((x) => p && x.id === p.id));
+    return COULEURS[i % COULEURS.length][1];
+  }
+  // La première couleur qu'aucun enfant n'a encore.
+  function couleurLibre() {
+    const prises = new Set(paquets().map(couleurEnfant));
+    const libre = COULEURS.find(([, c]) => !prises.has(c));
+    return (libre || COULEURS[paquets().length % COULEURS.length])[1];
+  }
+  // Un peu de la couleur dans le papier : un fond teinté, jamais criard.
+  function teinte(hex, part) {
+    const rvb = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+    return "#" + rvb.map((v, i) => Math.round(PAPIER[i] + (v - PAPIER[i]) * part).toString(16).padStart(2, "0")).join("");
+  }
+  function appliquerTheme(p) {
+    const racine = document.documentElement.style;
+    if (!p) {
+      for (const v of ["--enfant", "--enfant-pale", "--enfant-clair"]) racine.removeProperty(v);
+      delete document.documentElement.dataset.enfant;
+      return;
+    }
+    const c = couleurEnfant(p);
+    racine.setProperty("--enfant", c);
+    racine.setProperty("--enfant-pale", teinte(c, 0.1));
+    racine.setProperty("--enfant-clair", teinte(c, 0.22));
+    document.documentElement.dataset.enfant = p.id;
+  }
+
+  // ---------- Et ses habitudes : son filtre, son dernier mode ----------
+  // Retenus sur cet appareil, par enfant : l'un peut en être aux chiffres et
+  // à Choisir, l'autre à Montrer seulement. En mémoire si le stockage manque.
+  const CLE_PREFERENCES = "flashcards.preferences";
+  let preferences = {};
+  try { preferences = JSON.parse(localStorage.getItem(CLE_PREFERENCES)) || {}; } catch (_) { preferences = {}; }
+  function preferencesDe(id) { return preferences[id] || {}; }
+  function reglerPreferences(id, changements) {
+    preferences[id] = Object.assign({}, preferences[id], changements);
+    try { localStorage.setItem(CLE_PREFERENCES, JSON.stringify(preferences)); } catch (_) {}
+  }
+  function dernierMode(id) { return preferencesDe(id).mode === "choice" ? "choice" : "show"; }
+
+  // Changer d'enfant : une tape sur sa puce, ou sa touche (1 à 9) au départ.
+  function changerEnfant(id) {
+    if (!S.etat.decks[id]) return;
+    choisirActif(id);
+    rendreDepart();
+  }
+
   function portrait(paquet) {
     const p = h("span", { class: "portrait" });
     if (paquet.photo) {
@@ -127,11 +189,28 @@
     const zone = $("enfant-actif");
     zone.textContent = "";
     const d = actif();
+    appliquerTheme(d);
     if (d) {
       zone.dataset.deck = d.id;
-      zone.append(portrait(d), h("span", { class: "prenom" }, d.name),
-        h("button", { type: "button", class: "bouton secondaire", id: "changer-enfant", onclick: () => ouvrirEnfants("depart") },
-          paquets().length > 1 ? "Changer d'enfant" : "Enfants"));
+      filtreChoisi = preferencesDe(d.id).filtre || "tout";
+      const liste = paquets();
+      // Tous les enfants d'un coup : une tape suffit pour passer à un autre.
+      const puces = h("div", { class: "puces-enfants", role: "radiogroup", "aria-label": "Qui joue ?" });
+      liste.forEach((p, i) => {
+        const estActif = p.id === d.id;
+        puces.append(h("button", {
+          type: "button", role: "radio", class: "puce-enfant", "data-enfant": p.id,
+          "aria-checked": String(estActif), style: "--couleur: " + couleurEnfant(p),
+          onclick: () => changerEnfant(p.id),
+        }, portrait(p), h("span", { class: "prenom" }, p.name),
+        liste.length > 1 && i < 9 ? h("kbd", { "aria-hidden": "true" }, String(i + 1)) : null));
+      });
+      zone.append(
+        h("div", { class: "qui" }, h("span", { class: "qui-titre" }, liste.length > 1 ? "Qui joue ?" : "Joue aujourd'hui"),
+          h("button", { type: "button", class: "lien", id: "changer-enfant", onclick: () => ouvrirEnfants("depart") },
+            liste.length > 1 ? "Gérer les enfants" : "Ajouter un enfant")),
+        puces);
+      $("raccourcis-depart").querySelector(".changer").hidden = liste.length < 2;
       rendreFiltres(d.id);
       rendreInfoMode();
     }
@@ -180,6 +259,13 @@
     choisir.disabled = rienAChoisir;
     choisir.querySelector(".tuile-sous").textContent = rienAChoisir ? "d'abord Montrer" : "« où est… ? »";
     for (const b of $("filtre").querySelectorAll("button")) b.setAttribute("aria-checked", String(b.dataset.filtre === filtreChoisi));
+    // La tuile du dernier mode de cet enfant est marquée : Entrée la relance.
+    const dernier = dernierMode(d.id);
+    for (const tuile of [$("mode-montrer"), $("mode-choisir")]) {
+      const marquee = tuile.dataset.mode === dernier && !tuile.disabled;
+      tuile.classList.toggle("derniere", marquee);
+      tuile.querySelector(".tuile-marque").hidden = !marquee;
+    }
   }
 
   // ======================================================================
@@ -221,17 +307,28 @@
     for (const p of liste) {
       const estActif = courant && courant.id === p.id;
       const nom = h("input", { type: "text", value: p.name, maxlength: "40", "aria-label": "Prénom" });
-      const cap = h("input", { type: "number", min: String(P.PLAFOND_MIN), max: String(P.PLAFOND_MAX), value: String(p.daily_cap), "aria-label": "Cartes par jour" });
+      const cap = h("input", { type: "number", min: String(P.PLAFOND_MIN), max: String(P.PLAFOND_MAX), value: String(p.daily_cap), "aria-label": "Cartes par jour", inputmode: "numeric" });
       const sauver = () => {
         const n = Math.max(P.PLAFOND_MIN, Math.min(P.PLAFOND_MAX, Number(cap.value) || P.PLAFOND_DEFAUT));
         cap.value = String(n);
         S.enregistrerPaquet(Object.assign({}, S.etat.decks[p.id], { name: nom.value.trim() || p.name, daily_cap: n }));
         nom.value = S.etat.decks[p.id].name;
         remplirFiltres();
+        majBoutonsPas();
       };
       nom.addEventListener("change", sauver);
       cap.addEventListener("change", sauver);
-      const photo = h("label", { class: "portrait", title: "Photo" }, portrait(p).firstChild,
+      // − et + autour du nombre : plus sûr qu'un clavier numérique au doigt.
+      const pas = (delta) => { cap.value = String((Number(cap.value) || P.PLAFOND_DEFAUT) + delta); sauver(); };
+      const moins = h("button", { type: "button", class: "pas", "aria-label": "Une carte de moins", onclick: () => pas(-1) }, "−");
+      const plus = h("button", { type: "button", class: "pas", "aria-label": "Une carte de plus", onclick: () => pas(1) }, "+");
+      const majBoutonsPas = () => {
+        moins.disabled = Number(cap.value) <= P.PLAFOND_MIN;
+        plus.disabled = Number(cap.value) >= P.PLAFOND_MAX;
+      };
+      majBoutonsPas();
+      const photo = h("label", { class: "portrait", title: "Changer la photo" }, portrait(p).firstChild,
+        h("span", { class: "portrait-indice", "aria-hidden": "true" }, "photo"),
         h("input", { type: "file", accept: "image/*", hidden: true, onchange: async (ev) => {
           const f = ev.target.files[0];
           if (!f) return;
@@ -239,13 +336,24 @@
           S.enregistrerPaquet(Object.assign({}, S.etat.decks[p.id], { photo: media }));
           rendreEnfants();
         } }));
-      zone.append(h("div", { class: "paquet-reglage" + (estActif ? " actif" : ""), "data-deck": p.id }, photo,
+      const couleur = couleurEnfant(p);
+      const nuancier = h("div", { class: "nuancier", role: "radiogroup", "aria-label": "Couleur" },
+        COULEURS.map(([nomCouleur, c]) => h("button", {
+          type: "button", role: "radio", class: "nuance", "data-couleur": c, title: nomCouleur, "aria-label": nomCouleur,
+          "aria-checked": String(c === couleur), style: "--couleur: " + c,
+          onclick: () => {
+            S.enregistrerPaquet(Object.assign({}, S.etat.decks[p.id], { color: c }));
+            rendreEnfants();
+          },
+        })));
+      zone.append(h("div", { class: "paquet-reglage" + (estActif ? " actif" : ""), "data-deck": p.id, style: "--couleur: " + couleur }, photo,
         h("div", { class: "champs" },
           h("label", { class: "champ" }, h("span", null, "Prénom"), nom),
-          h("label", { class: "champ" }, h("span", null, "Cartes / jour"), cap)),
+          h("div", { class: "champ" }, h("span", null, "Cartes / jour"), h("div", { class: "pas-a-pas" }, moins, cap, plus))),
+        h("div", { class: "champ couleurs" }, h("span", null, "Couleur"), nuancier),
         h("div", { class: "actions" },
           h("button", { type: "button", class: "bouton" + (estActif ? " principal" : ""), "data-choisir": p.id, "aria-pressed": String(!!estActif),
-            onclick: () => { choisirActif(p.id); rendreEnfants(); } }, estActif ? "✓ Actif" : "Choisir"),
+            onclick: () => { choisirActif(p.id); rendreEnfants(); } }, estActif ? "✓ Joue" : "Faire jouer"),
           h("button", { type: "button", class: "bouton danger", "data-retirer": p.id, onclick: () => retirerEnfant(p.id) }, "Retirer"))));
     }
   }
@@ -256,11 +364,11 @@
     const nom = champ.value.trim();
     if (!nom) { message($("enfants-message"), "Il manque le prénom.", true); champ.focus(); return; }
     const premier = !actif();
-    const p = S.ajouterPaquet(nom);
+    const p = S.ajouterPaquet(nom, { color: couleurLibre() });
     // Le premier enfant est actif d'office ; les suivants, quand on les choisit.
     if (premier) choisirActif(p.id);
     champ.value = "";
-    message($("enfants-message"), nom + " a son paquet : toutes les cartes, en boîte 1." + (premier ? "" : " « Choisir » pour lancer ses séances."));
+    message($("enfants-message"), nom + " a son paquet : toutes les cartes, en boîte 1." + (premier ? "" : " « Faire jouer », ou sa puce au départ, pour lancer ses séances."));
     rendreEnfants();
     remplirFiltres();
   }
@@ -295,6 +403,7 @@
     // Rien à montrer : on le dit et on reste là. Pas de « fini » verrouillé
     // trente secondes pour un appui de trop sur une tuile.
     if (file.length === 0) { rendreInfoMode(); return; }
+    reglerPreferences(d.id, { mode });
     // En mode choisir, le distracteur de chaque carte est tiré dès maintenant,
     // pour que ses images soient résolues avec les autres : sinon la seconde
     // image arrivait en retard sur une tablette lente, ou pas du tout.
@@ -807,7 +916,7 @@
     const zone = $("onglet-tableau");
     zone.textContent = "";
     const liste = paquets();
-    if (!liste.some((p) => p.id === enfantTableau)) enfantTableau = liste.length ? liste[0].id : null;
+    if (!liste.some((p) => p.id === enfantTableau)) enfantTableau = actif() ? actif().id : null;
     const choix = h("div", { class: "segments", id: "tableau-enfant", role: "radiogroup", "aria-label": "Enfant" });
     for (const p of liste)
       choix.append(h("button", { type: "button", role: "radio", "data-deck": p.id, "aria-checked": String(p.id === enfantTableau),
@@ -1022,7 +1131,12 @@
     $("reglages-enfants").addEventListener("click", () => ouvrirEnfants("parent"));
     $("enfants-parent").addEventListener("click", ouvrirParent);
     for (const b of $("filtre").querySelectorAll("button"))
-      b.addEventListener("click", () => { filtreChoisi = b.dataset.filtre; rendreInfoMode(); });
+      b.addEventListener("click", () => {
+        filtreChoisi = b.dataset.filtre;
+        const d = actif();
+        if (d) reglerPreferences(d.id, { filtre: filtreChoisi });
+        rendreInfoMode();
+      });
     $("mode-montrer").addEventListener("click", () => demarrer("show"));
     $("mode-choisir").addEventListener("click", () => demarrer("choice"));
     brancherGestes($("vue-enfant"));
@@ -1071,9 +1185,29 @@
     });
   }
 
+  // Au départ : 1 à 9 choisit l'enfant, Entrée relance son dernier mode.
+  function clavierDepart(ev) {
+    if ($("vue-depart").hidden || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    if (ev.target.closest && ev.target.closest("input, select, textarea")) return;
+    if (/^[1-9]$/.test(ev.key)) {
+      const p = paquets()[Number(ev.key) - 1];
+      if (p) { ev.preventDefault(); changerEnfant(p.id); }
+    } else if (ev.key === "Enter") {
+      // Entrée relance la séance même juste après une tape sur une puce ou un
+      // filtre ; sur une tuile, un lien ou « Parent », elle garde son sens.
+      if (ev.target.closest && ev.target.closest(".tuile-mode, a, .lien, label")) return;
+      const d = actif();
+      if (!d) return;
+      const tuile = dernierMode(d.id) === "choice" && !$("mode-choisir").disabled ? "choice" : "show";
+      ev.preventDefault();
+      demarrer(tuile);
+    }
+  }
+
   async function demarrerApplication() {
     await S.charger();
     brancher();
+    document.addEventListener("keydown", clavierDepart);
     choisirTypeAjout("word");
     reinitialiserAjout();
     if (location.hash === "#parent") ouvrirParent();
@@ -1089,6 +1223,7 @@
     get seance() { return seance; },
     get carteCourante() { return carteCourante(); },
     get enfantActif() { const d = actif(); return d && d.id; },
+    changerEnfant,
     noter: noterEtAvancer,
     rendre: () => montrerCarte(),
     toucherOption,

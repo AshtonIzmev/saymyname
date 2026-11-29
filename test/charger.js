@@ -18,7 +18,7 @@ function charger() {
   vm.runInContext(extraireScript(html, "donnees"), ctx, { filename: "donnees.js" });
   vm.runInContext(extraireScript(html, "graphe"), ctx, { filename: "graphe.js" });
   return vm.runInContext(
-    "({ VOCABULAIRE, FAMILLES, NOTIONS, validerNotions, estChemin, score, voisins, etatSuivant })",
+    "({ VOCABULAIRE, FAMILLES, NOTIONS, validerNotions, estChemin, score, voisins, etatSuivant, VOISINES_DEFAUT })",
     ctx
   );
 }
