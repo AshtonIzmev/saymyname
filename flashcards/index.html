@@ -17,7 +17,7 @@
   <header class="entete">
     <a class="lien" id="lien-jeux" href="../index.html">← Jeux</a>
     <h1>Flashcards</h1>
-    <button type="button" class="lien" id="ouvrir-parent">Parent</button>
+    <button type="button" class="lien" id="ouvrir-parent" title="Maintenir pour ouvrir">Parent</button>
   </header>
   <div id="enfant-actif" class="enfant-actif"></div>
   <div class="segments" id="filtre" role="radiogroup" aria-label="Cartes de la séance">
@@ -47,9 +47,11 @@
       <div><dt><kbd>←</kbd></dt><dd>pas su</dd></div>
       <div><dt><kbd>↓</kbd></dt><dd>suivant <small>(Choisir, note auto)</small></dd></div>
       <div><dt><kbd>1</kbd> <kbd>2</kbd></dt><dd>image de gauche / droite <small>(Choisir)</small></dd></div>
-      <div><dt><kbd>Échap</kbd></dt><dd>fin de séance</dd></div>
+      <div><dt><kbd>Échap</kbd></dt><dd>fin de séance <small>(sur « fini » : retour ici)</small></dd></div>
+      <div><dt><kbd>Entrée</kbd></dt><dd>encore <small>(sur « fini » : 3 cartes de plus)</small></dd></div>
     </dl>
-    <p class="discret">Au doigt, les mêmes gestes <b>à deux doigts</b> : glisser →, ↑, ←, ↓ ; appui long pour finir.</p>
+    <p class="discret">Au doigt, les mêmes gestes <b>à deux doigts</b> : glisser →, ↑, ←, ↓ ; appui long pour finir.
+      Sur « fini », <b>maintenir « encore »</b> relance quelques cartes.</p>
     <p class="discret" id="raccourcis-depart">Ici : <span class="changer"><kbd>1</kbd>–<kbd>9</kbd> change d'enfant, </span><kbd>Entrée</kbd> relance le dernier mode.</p>
   </section>
 </section>
@@ -83,7 +85,11 @@
 </section>
 
 <section id="vue-fini" class="vue enfant" hidden>
-  <p class="fini">fini</p>
+  <div class="fini-ligne">
+    <p class="fini">fini</p>
+    <!-- Pour le parent, quand les enfants en redemandent : à maintenir. -->
+    <button type="button" id="encore" class="encore">encore<small>maintenir</small></button>
+  </div>
 </section>
 
 <!-- ======================= Côté parent ======================= -->

@@ -45,7 +45,14 @@ Y aller doucement. La première semaine :
    `Entrée` la relance.
 3. C'est parti. La séance s'arrête au plafond du jour (6 cartes par défaut, 6 à 15)
    ou par un appui long du parent, à deux doigts. L'écran affiche « fini » et reste
-   verrouillé 30 secondes. Il vaut mieux qu'ils en redemandent. S'il n'y a rien à
+   verrouillé 30 secondes ; 5 secondes seulement quand c'est le parent qui a fini
+   (il est là, et l'autre enfant attend peut-être son tour). Au clavier, `Échap`
+   sur « fini » revient tout de suite au départ. Il vaut mieux qu'ils en redemandent.
+4. **Encore.** Quand ils en redemandent : à côté de « fini », **maintenir
+   « encore »** (0,8 s ; une tape d'enfant ne fait rien) relance une petite séance
+   de 3 cartes, même mode, même enfant, au-delà du plafond du jour. Au clavier :
+   `Entrée`. Le bouton n'apparaît que s'il y a quelque chose à montrer ; la séance
+   est notée `encore` dans l'historique. S'il n'y a rien à
    montrer (plafond atteint, tout vu, tout au repos), le départ le dit et
    on reste là : pas de « fini » verrouillé pour un appui de trop.
 
@@ -157,7 +164,9 @@ d'enfant, `Entrée` relance son dernier mode.
 
 ## Côté parent
 
-*Parent*, en haut à droite du départ, ou directement `flashcards/index.html#parent`.
+*Parent*, en haut à droite du départ, **à maintenir** (0,8 s : une tape ne fait
+que dire « Maintenir », pour qu'un enfant curieux n'y entre pas) ; au clavier,
+`Entrée` suffit. Ou directement `flashcards/index.html#parent`.
 Tout se fait sur la tablette : elle a l'appareil photo.
 
 - **Ajouter** (moins de 30 s) : prendre ou choisir une photo (recadrée au carré,

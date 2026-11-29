@@ -432,17 +432,40 @@ dialog#fiche::backdrop { background: rgba(0, 0, 0, .45); }
 }
 .souffleur b { color: var(--encre); font-weight: 700; }
 
+#vue-fini:not([hidden]) { display: flex; align-items: center; justify-content: center; }
+.fini-ligne { display: flex; align-items: center; justify-content: center; gap: 5vmin; flex-wrap: wrap; }
 .fini {
-  position: absolute;
-  inset: 0;
   margin: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   font-size: min(22vh, 20vw);
   font-weight: 600;
   color: var(--encre);
 }
+/* « encore » : à côté de « fini », discret, pour le parent. Il faut le
+   maintenir ; pendant l'appui il s'inverse, sans animation. */
+.encore {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 12px 26px;
+  border: 3px solid var(--enfant);
+  border-radius: 999px;
+  background: var(--fond);
+  color: var(--enfant);
+  font: inherit;
+  font-size: min(6vh, 5vw);
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.encore small { font-size: 13px; font-weight: 400; color: var(--discret); }
+.encore.maintenu { background: var(--enfant); color: #fff; }
+.encore.maintenu small { color: #fff; }
+/* « Parent » au départ : maintenu, il s'inverse aussi. */
+#ouvrir-parent { padding: 8px 10px; margin-right: -10px; border-radius: 6px; }
+#ouvrir-parent.maintenu { color: var(--fond); background: var(--accent); }
 
 @media (orientation: portrait) {
   .choisir { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }

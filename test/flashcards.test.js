@@ -174,6 +174,15 @@ async function choisirEnfant(page, deckIndex) {
   await page.waitForFunction((d) => flashcards.enfantActif === d, deck);
 }
 
+// Appuyer et maintenir un bouton du parent (Parent, encore).
+async function maintenir(page, selecteur, ms) {
+  const b = await page.locator(selecteur).boundingBox();
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(ms || 1000);
+  await page.mouse.up();
+}
+
 async function commencerSeance(page, deckIndex, mode) {
   await choisirEnfant(page, deckIndex);
   await page.click(mode === "choice" ? "#mode-choisir" : "#mode-montrer");
@@ -429,7 +438,7 @@ test("séance « montrer » : écran nu, l'enfant à un doigt ne note rien, le p
   // Appui long à deux doigts : fin de séance, par le parent.
   await toucher.deuxDoigts.appuiLong(1100);
   assert.equal(await page.isVisible("#vue-fini"), true);
-  assert.equal((await page.textContent("#vue-fini")).trim(), "fini");
+  assert.equal((await page.textContent("#vue-fini .fini")).trim(), "fini");
   const seance = await page.evaluate(() => Object.values(Stockage.etat.sessions)[0]);
   assert.equal(seance.ended_by, "parent");
   // Verrouillé : taper ne sert à rien, puis retour au départ.
@@ -529,7 +538,7 @@ test("séance « choisir » : seulement après « montrer » ; deux images sans 
   // Le tableau de bord ne compte pas une réussite en choisir comme un mot dit.
   await page.keyboard.press("Escape");
   await page.waitForSelector("#vue-depart:not([hidden])", { timeout: 4000 });
-  await page.click("#ouvrir-parent");
+  await maintenir(page, "#ouvrir-parent");
   await page.click("[data-onglet='tableau']");
   await page.click("#tableau-enfant button[data-deck='deck-2']");
   const dits = await page.$eval(".carte-stats[data-deck='deck-2'] dl", (dl) => {
@@ -859,6 +868,62 @@ test("stockage : une note n'écrit que ce qui change, et une archive compressée
   await page.setInputFiles("#importer-sauvegarde", { name: "autre.zip", mimeType: "application/zip", buffer: zipDeflate({ "lisez-moi.txt": Buffer.from("bonjour") }) });
   await page.waitForFunction(() => /pas une sauvegarde/.test(document.getElementById("sauvegarde-message").textContent));
   assert.equal(await page.evaluate(() => Stockage.etat.decks["deck-2"].name), "Inès");
+  assert.deepEqual(erreurs, []);
+  await contexte.close();
+});
+
+test("petits gardes-fous : « Parent » se maintient, « fini » plus court quand le parent finit, « encore » relance quelques cartes", async () => {
+  const { page, contexte, erreurs } = await ouvrirAvecEnfants("/flashcards/index.html");
+  await page.waitForSelector("#vue-depart:not([hidden])");
+  // Une tape sur « Parent » n'ouvre rien : elle dit seulement « Maintenir ».
+  await page.click("#ouvrir-parent");
+  assert.equal(await page.isVisible("#vue-depart"), true);
+  assert.equal((await page.textContent("#ouvrir-parent")).trim(), "Maintenir");
+  await maintenir(page, "#ouvrir-parent");
+  assert.equal(await page.isVisible("#vue-parent"), true, "maintenu, il ouvre");
+  await page.click("#parent-fermer");
+  // Au clavier, tout de suite.
+  await page.focus("#ouvrir-parent");
+  await page.keyboard.press("Enter");
+  assert.equal(await page.isVisible("#vue-parent"), true, "au clavier, il ouvre");
+  await page.click("#parent-fermer");
+
+  // Le parent finit : « fini » ne verrouille que quelques secondes.
+  await page.evaluate(() => { flashcards.config.verrouFini = 30000; flashcards.config.verrouFiniParent = 300; });
+  await commencerSeance(page, 0, "show");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("Escape");
+  assert.equal(await page.isVisible("#vue-fini"), true, "Échap finit la séance sans sauter « fini »");
+  await page.waitForSelector("#vue-depart:not([hidden])", { timeout: 2000 });
+
+  // Séance finie d'elle-même (plafond, ou plus rien de prévu) : « fini »
+  // verrouillé, mais « encore » est là.
+  await page.evaluate(() => { flashcards.config.verrouFiniParent = 30000; });
+  await page.click("#mode-montrer");
+  await page.waitForSelector("#vue-enfant:not([hidden])");
+  while (await page.evaluate(() => !!flashcards.seance)) await page.keyboard.press("ArrowRight");
+  assert.equal(await page.isVisible("#vue-fini"), true);
+  assert.match(await page.evaluate(() => Object.values(Stockage.etat.sessions).at(-1).ended_by), /^(cap|epuise)$/);
+  assert.equal(await page.isVisible("#encore"), true);
+  // Une tape d'enfant ne relance rien.
+  await page.click("#encore");
+  await page.waitForTimeout(200);
+  assert.equal(await page.isVisible("#vue-fini"), true);
+  // Maintenu : trois cartes de plus, au-delà du plafond.
+  await maintenir(page, "#encore");
+  await page.waitForSelector("#vue-enfant:not([hidden])");
+  assert.deepEqual(await page.evaluate(() => [flashcards.seance.file.length, flashcards.seance.mode, flashcards.seance.deck]), [3, "show", "deck-1"]);
+  assert.equal(await page.evaluate(() => Object.values(Stockage.etat.sessions).at(-1).encore), true);
+  for (let i = 0; i < 3; i++) await page.keyboard.press("ArrowRight");
+  assert.equal(await page.isVisible("#vue-fini"), true);
+  // Au clavier : Entrée pour encore, Échap pour revenir.
+  if (await page.isVisible("#encore")) {
+    await page.keyboard.press("Enter");
+    await page.waitForSelector("#vue-enfant:not([hidden])");
+    await page.keyboard.press("Escape");
+  }
+  await page.keyboard.press("Escape");
+  await page.waitForSelector("#vue-depart:not([hidden])", { timeout: 1000 });
   assert.deepEqual(erreurs, []);
   await contexte.close();
 });

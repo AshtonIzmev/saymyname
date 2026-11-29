@@ -12,7 +12,10 @@
   const S = Stockage;
 
   const CONFIG = {
-    verrouFini: 30000,     // « fini » verrouille l'écran 30 s
+    verrouFini: 30000,     // « fini » verrouille l'écran 30 s…
+    verrouFiniParent: 5000, // …5 s quand c'est le parent qui a fini (au plus verrouFini)
+    encore: 3,             // « encore » : une petite séance de plus, 3 cartes
+    maintien: 800,         // « encore » et « Parent » : appuyer et maintenir 0,8 s
     appuiLong: 900,        // appui long = fin de séance
     seuilGlisser: 60,      // px pour qu'un geste soit un glissement
     attenteErreur: 1000,   // mode choix : silence après une erreur
@@ -394,12 +397,21 @@
   let verrou = null;
   let reveil = null;
 
-  async function demarrer(mode) {
+  // « encore » : au-delà du plafond du jour, quelques cartes de plus, quand
+  // les enfants en redemandent (c'est le but). Choisies comme d'habitude.
+  function fileEncore(d, mode, maintenant) {
+    return P.choisirSession(S.etat.cards, S.entrees(d.id), { cap: CONFIG.encore, filtre: filtreChoisi, mode, maintenant });
+  }
+
+  async function demarrer(mode, options) {
     const d = actif();
     if (!d) return;
+    const encore = !!(options && options.encore);
     const maintenant = Date.now();
     const restant = P.restantAujourdhui(revuesListe(), d.id, d.daily_cap, maintenant);
-    const file = P.choisirSession(S.etat.cards, S.entrees(d.id), { cap: restant, filtre: filtreChoisi, mode, maintenant });
+    const file = encore ? fileEncore(d, mode, maintenant)
+      : P.choisirSession(S.etat.cards, S.entrees(d.id), { cap: restant, filtre: filtreChoisi, mode, maintenant });
+    if (encore && file.length === 0) { allerDepart(); return; }
     // Rien à montrer : on le dit et on reste là. Pas de « fini » verrouillé
     // trente secondes pour un appui de trop sur une tuile.
     if (file.length === 0) { rendreInfoMode(); return; }
@@ -410,7 +422,7 @@
     const distracteurs = file.map((c) => mode === "choice" ? P.choisirDistracteur(c, S.etat.cards, S.entrees(d.id)) : null);
     seance = {
       id: S.nouvelId(), deck: d.id, mode, filtre: filtreChoisi, file, distracteurs, i: 0,
-      enregistrement: { id: null, deck_id: d.id, mode, filter: filtreChoisi, started_at: maintenant, ended_at: null, ended_by: null },
+      enregistrement: { id: null, deck_id: d.id, mode, filter: filtreChoisi, started_at: maintenant, ended_at: null, ended_by: null, encore },
       essai: null,
     };
     seance.enregistrement.id = seance.id;
@@ -554,21 +566,69 @@
     if (e && e.distracteur && e.auto) noterEtAvancer(e.auto);
   }
 
+  let derniereSeance = null; // { deck, mode } : ce que « encore » relance
+
   function finir(par) {
     if (seance) {
       seance.enregistrement.ended_at = Date.now();
       seance.enregistrement.ended_by = par;
       if (seance.file.length) S.enregistrerSession(seance.enregistrement);
+      derniereSeance = { deck: seance.deck, mode: seance.mode };
     }
     seance = null;
     if (reveil) { reveil.release().catch(() => {}); reveil = null; }
+    // « encore » n'apparaît que s'il y a vraiment quelque chose à montrer.
+    const d = derniereSeance && S.etat.decks[derniereSeance.deck];
+    $("encore").hidden = !d || fileEncore(d, derniereSeance.mode, Date.now()).length === 0;
+    $("encore").classList.remove("maintenu");
     afficherVue("vue-fini");
-    // L'écran reste « fini » et ignore tout pendant 30 s.
+    // L'écran reste « fini » et ignore tout pendant 30 s ; 5 s quand c'est le
+    // parent qui a fini : il est là, et l'autre enfant attend peut-être son tour.
     clearTimeout(verrou);
     verrou = setTimeout(() => {
       verrou = null;
       allerDepart();
-    }, CONFIG.verrouFini);
+    }, par === "parent" ? Math.min(CONFIG.verrouFini, CONFIG.verrouFiniParent) : CONFIG.verrouFini);
+  }
+
+  // Sortir de « fini » : au départ, ou une petite séance de plus.
+  function quitterFini(encore) {
+    if ($("vue-fini").hidden) return;
+    clearTimeout(verrou);
+    verrou = null;
+    if (encore && derniereSeance && !$("encore").hidden) {
+      if (derniereSeance.deck !== (actif() && actif().id)) choisirActif(derniereSeance.deck);
+      demarrer(derniereSeance.mode, { encore: true });
+    } else allerDepart();
+  }
+
+  // Un bouton du parent à portée des enfants : il faut le maintenir. Un
+  // appui bref ne fait rien (il dit seulement « maintenir »). Au clavier,
+  // Entrée ou Espace répond tout de suite : le clavier est au parent.
+  function maintenir(bouton, action, indice) {
+    let minuteur = null;
+    const lacher = () => { clearTimeout(minuteur); minuteur = null; bouton.classList.remove("maintenu"); };
+    bouton.addEventListener("pointerdown", (ev) => {
+      if (!ev.isPrimary) return;
+      ev.preventDefault();
+      bouton.classList.add("maintenu");
+      clearTimeout(minuteur);
+      minuteur = setTimeout(() => { lacher(); action(); }, CONFIG.maintien);
+    });
+    bouton.addEventListener("pointerup", () => { if (minuteur) { lacher(); if (indice) indice(); } });
+    for (const t of ["pointercancel", "pointerleave"]) bouton.addEventListener(t, lacher);
+    bouton.addEventListener("click", (ev) => { if (ev.detail === 0) action(); });
+    bouton.addEventListener("contextmenu", (ev) => ev.preventDefault());
+  }
+
+  function indiceMaintenir(bouton, texte) {
+    return () => {
+      const avant = bouton.dataset.texte || bouton.textContent;
+      bouton.dataset.texte = avant;
+      bouton.textContent = texte;
+      clearTimeout(bouton._indice);
+      bouton._indice = setTimeout(() => { bouton.textContent = avant; }, 1500);
+    };
   }
 
   // ---------- Gestes du parent sur l'écran de l'enfant ----------
@@ -1124,7 +1184,8 @@
   }
 
   function brancher() {
-    $("ouvrir-parent").addEventListener("click", ouvrirParent);
+    maintenir($("ouvrir-parent"), ouvrirParent, indiceMaintenir($("ouvrir-parent"), "Maintenir"));
+    maintenir($("encore"), () => quitterFini(true));
     $("parent-fermer").addEventListener("click", fermerParent);
     $("enfants-retour").addEventListener("click", fermerEnfants);
     $("ajout-enfant").addEventListener("submit", ajouterEnfant);
@@ -1186,7 +1247,15 @@
   }
 
   // Au départ : 1 à 9 choisit l'enfant, Entrée relance son dernier mode.
+  // Sur « fini » : Entrée pour encore, Échap pour revenir tout de suite.
   function clavierDepart(ev) {
+    // Déjà pris par la séance (Échap vient de la finir, par exemple).
+    if (ev.defaultPrevented) return;
+    if (!$("vue-fini").hidden) {
+      if (ev.key === "Enter") { ev.preventDefault(); quitterFini(true); }
+      else if (ev.key === "Escape") { ev.preventDefault(); quitterFini(false); }
+      return;
+    }
     if ($("vue-depart").hidden || ev.ctrlKey || ev.metaKey || ev.altKey) return;
     if (ev.target.closest && ev.target.closest("input, select, textarea")) return;
     if (/^[1-9]$/.test(ev.key)) {
