@@ -35,28 +35,53 @@ Y aller doucement. La première semaine :
 
 ## Une séance
 
-1. **Départ** : l'enfant actif en tête (photo et prénom), *Changer d'enfant* pour
-   en prendre un autre (voir *Les enfants*).
+1. **Départ** : tous les enfants en tête, une puce chacun (photo, prénom, sa
+   couleur). **Une tape sur une puce** et c'est cet enfant qui joue, sans autre
+   écran ; au clavier, `1` à `9`. *Gérer les enfants* ouvre l'écran *Enfants*.
 2. **Mode** : *Montrer* ou *Choisir*, juste dessous. Au-dessus, *Tout / Lettres /
    Chiffres* ; un filtre n'apparaît que si l'enfant a des cartes actives de ce type
-   (au départ, seulement *Chiffres*, pour 1 à 3).
+   (au départ, seulement *Chiffres*, pour 1 à 3). Le filtre et le dernier mode
+   sont retenus **par enfant** : la tuile du dernier mode est marquée, et
+   `Entrée` la relance.
 3. C'est parti. La séance s'arrête au plafond du jour (6 cartes par défaut, 6 à 15)
    ou par un appui long du parent, à deux doigts. L'écran affiche « fini » et reste
-   verrouillé 30 secondes. Il vaut mieux qu'ils en redemandent. S'il n'y a rien à
+   verrouillé 30 secondes ; 5 secondes seulement quand c'est le parent qui a fini
+   (il est là, et l'autre enfant attend peut-être son tour). Au clavier, `Échap`
+   sur « fini » revient tout de suite au départ. Il vaut mieux qu'ils en redemandent.
+4. **Encore.** Quand ils en redemandent : à côté de « fini », **maintenir
+   « encore »** (0,8 s ; une tape d'enfant ne fait rien) relance une petite séance
+   de 3 cartes, même mode, même enfant, au-delà du plafond du jour. Au clavier :
+   `Entrée`. Le bouton n'apparaît que s'il y a quelque chose à montrer ; la séance
+   est notée `encore` dans l'historique. S'il n'y a rien à
    montrer (plafond atteint, tout vu, tout au repos), le départ le dit et
    on reste là : pas de « fini » verrouillé pour un appui de trop.
 
+Sous les tuiles, un encadré rappelle les raccourcis de la séance (`→` su, `↑`
+hésitant, `←` pas su, `↓` suivant, `1` / `2`, `Échap`) et leurs équivalents à
+deux doigts.
+
+### Un écran par enfant
+
+Chaque enfant a **sa couleur** (six au choix, la première libre est donnée à
+l'ajout). Elle borde sa puce et sa fiche, colore les filtres et les tuiles de
+son départ, et teinte à peine le papier de son départ et de son écran de
+séance : le parent voit d'un coup d'œil à qui est la séance, sans rien lire.
+Elle est enregistrée dans le paquet et suit donc la sauvegarde ; un paquet
+d'avant les couleurs en reçoit une d'après son rang. Le filtre et le dernier
+mode, eux, sont des habitudes de l'appareil (stockage local, par enfant).
+
 ## Les enfants
 
-L'écran *Enfants* (bouton *Changer d'enfant* / *Enfants* du départ, ou
+L'écran *Enfants* (*Gérer les enfants* / *Ajouter un enfant* au départ, ou
 *Parent → Réglages → Gérer les enfants*) :
 
 - **Ajouter un enfant** : un prénom suffit. Il reçoit toutes les cartes de
   l'appareil en boîte 1 (celles en réserve restent en réserve), un plafond de 6
   cartes par jour, et commence comme un paquet neuf (trois mots).
-- **Choisir** l'enfant actif : c'est sa séance qui part du départ. Retenu sur
-  l'appareil, d'une ouverture à l'autre.
-- Pour chacun : **prénom**, **photo** (toucher le rond), **cartes par jour**.
+- **Faire jouer** un enfant (ou, plus court, sa puce au départ) : c'est sa
+  séance qui part du départ. Retenu sur l'appareil, d'une ouverture à l'autre.
+- Pour chacun : **prénom**, **photo** (toucher le rond), **cartes par jour**
+  (boutons − et +, de 6 à 15), **couleur**.
 - **Retirer** un enfant, après confirmation : ses boîtes, séances, révisions et
   sa photo sont effacées de l'appareil. Les cartes restent.
 
@@ -133,12 +158,15 @@ appuyé, une paume posée ne font rien.
 
 En mode *Choisir*, glisser →, ↑ ou ← remplace la note automatique.
 
-Au clavier (développement) : flèches, `Échap` (fin), `1` / `2` (toucher l'image
-de gauche / droite).
+Au clavier (rappelé au départ) : flèches comme les glissements, `Échap` (fin),
+`1` / `2` (toucher l'image de gauche / droite). Au départ : `1`–`9` change
+d'enfant, `Entrée` relance son dernier mode.
 
 ## Côté parent
 
-*Parent*, en haut à droite du départ, ou directement `flashcards/index.html#parent`.
+*Parent*, en haut à droite du départ, **à maintenir** (0,8 s : une tape ne fait
+que dire « Maintenir », pour qu'un enfant curieux n'y entre pas) ; au clavier,
+`Entrée` suffit. Ou directement `flashcards/index.html#parent`.
 Tout se fait sur la tablette : elle a l'appareil photo.
 
 - **Ajouter** (moins de 30 s) : prendre ou choisir une photo (recadrée au carré,
@@ -255,7 +283,11 @@ ajout d'emoji dans `graines.js`, relancer `polices/emoji/fabriquer.py`.
 ## Données et sauvegarde
 
 Pas de serveur. Tout vit sur l'appareil, dans le stockage du navigateur
-(IndexedDB) : cartes, photos, boîtes, séances, révisions. Une séance n'attend
+(IndexedDB) : cartes, photos, boîtes, séances, révisions. Un magasin par sorte
+d'enregistrement : une note n'écrit que son entrée et sa révision, pas tout
+l'état, si bien qu'un paquet plein de photos ne ralentit pas les séances. Une
+installation d'avant (tout l'état en un seul enregistrement) est répartie une
+fois, au premier lancement, sans rien perdre. Une séance n'attend
 jamais le réseau, et rien ne sort de la tablette. L'application demande au
 navigateur de ne pas effacer ces données pour gagner de la place. Si une écriture
 est refusée (stockage plein), le départ l'affiche en rouge : exporter, puis
@@ -265,14 +297,17 @@ aussi : rien ne survivra à la fermeture.
 C'est aussi le **seul exemplaire**. Effacer les données de Chrome, réinitialiser ou
 perdre la tablette, et tout est perdu. D'où la sauvegarde, dans *Parent → Réglages* :
 
-- **Exporter** télécharge un fichier `flashcards-AAAA-MM-JJ.json` (dossier
-  *Téléchargements*) : tout l'état, avec chaque photo dedans.
-  Compter quelques dizaines de Mo une fois le paquet rempli de photos.
+- **Exporter** télécharge une archive `flashcards-AAAA-MM-JJ.zip` (dossier
+  *Téléchargements*) : `sauvegarde.json` (tout l'état) et chaque photo dans son
+  fichier (`medias/…webp`), telle quelle. Elle s'ouvre avec n'importe quel outil
+  zip. Compter à peu près la taille des photos.
   Le garder en lieu sûr (Drive, ordinateur, clé USB). Il contient les prénoms
   et les photos des enfants en clair : c'est un fichier de famille, pas un
   fichier à laisser traîner sur une tablette partagée.
 - **Importer**, sur un autre appareil (ou le même après une réinitialisation),
-  après confirmation, **remplace tout** ce qu'il contient par la sauvegarde. Ce
+  après confirmation, **remplace tout** ce qu'il contient par la sauvegarde.
+  Une archive refaite par un autre outil (compressée) s'importe aussi, comme
+  les anciennes sauvegardes `.json`. Ce
   n'est pas une fusion : deux appareils ne doivent pas être utilisés en parallèle,
   le dernier importé gagne.
 
@@ -330,9 +365,6 @@ tous les enfants (c'est le cas aujourd'hui).
 
 Limites connues, laissées telles quelles pour l'instant :
 
-- chaque note réécrit tout l'état en un seul enregistrement, et l'export
-  construit un seul fichier JSON avec les photos encodées dedans : au-delà de
-  quelques centaines de photos, prévoir un export en archive ;
 - le mode *Choisir* à deux images laisse une chance sur deux au hasard, et le
   distracteur est toujours d'une autre catégorie : trois images et des
   distracteurs plus proches à mesure que la carte monte sont la suite logique ;

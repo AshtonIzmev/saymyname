@@ -96,28 +96,91 @@ async function ouvrirAvecEnfants(chemin, taille, noms) {
   return o;
 }
 
-// Une lecture ouverte après les écritures passe après elles : quand elle
-// aboutit, tout est sur le disque.
+// Tout ce qui a été demandé est sur le disque.
 function ecrituresFaites(page) {
-  return page.evaluate(() => new Promise((ok) => {
-    const r = indexedDB.open("flashcards");
-    r.onsuccess = () => {
-      const t = r.result.transaction("etat");
-      t.objectStore("etat").get("etat");
-      t.oncomplete = () => { r.result.close(); ok(); };
-    };
-  }));
+  return page.evaluate(() => Stockage.ecrit());
 }
 
-// Rendre l'enfant n° deckIndex actif (par l'écran des enfants), puis lancer.
+// Une base d'avant (version 1) : tout l'état en un seul enregistrement « etat ».
+// Écrite depuis l'accueil (même origine, flashcards fermées), puis on rouvre.
+async function installerBaseV1(page, etat) {
+  await page.goto(base + "/index.html");
+  await page.evaluate(async (etat) => {
+    await new Promise((ok, ko) => { const r = indexedDB.deleteDatabase("flashcards"); r.onsuccess = ok; r.onerror = ko; r.onblocked = ok; });
+    const db = await new Promise((ok, ko) => {
+      const r = indexedDB.open("flashcards", 1);
+      r.onupgradeneeded = () => { r.result.createObjectStore("etat"); r.result.createObjectStore("media"); };
+      r.onsuccess = () => ok(r.result);
+      r.onerror = () => ko(r.error);
+    });
+    await new Promise((ok, ko) => { const t = db.transaction("etat", "readwrite"); t.objectStore("etat").put(etat, "etat"); t.oncomplete = ok; t.onerror = ko; });
+    db.close();
+  }, etat);
+  await page.goto(base + "/flashcards/index.html");
+  await page.waitForFunction(() => window.flashcards && window.flashcards.pret);
+}
+
+// Les fichiers d'une archive .zip (méthode stockée), lus en Node.
+function lireZip(octets) {
+  let fin = octets.length - 22;
+  while (fin >= 0 && octets.readUInt32LE(fin) !== 0x06054b50) fin--;
+  const nombre = octets.readUInt16LE(fin + 10);
+  let p = octets.readUInt32LE(fin + 16);
+  const fichiers = {};
+  for (let k = 0; k < nombre; k++) {
+    const methode = octets.readUInt16LE(p + 10), taille = octets.readUInt32LE(p + 20);
+    const lNom = octets.readUInt16LE(p + 28), lExtra = octets.readUInt16LE(p + 30), lCom = octets.readUInt16LE(p + 32);
+    const local = octets.readUInt32LE(p + 42);
+    const nom = octets.toString("utf8", p + 46, p + 46 + lNom);
+    const donnees = local + 30 + octets.readUInt16LE(local + 26) + octets.readUInt16LE(local + 28);
+    assert.equal(methode, 0, "archive stockée");
+    assert.equal(zlib.crc32(octets.subarray(donnees, donnees + taille)), octets.readUInt32LE(p + 16), "somme de contrôle de " + nom);
+    fichiers[nom] = octets.subarray(donnees, donnees + taille);
+    p += 46 + lNom + lExtra + lCom;
+  }
+  return fichiers;
+}
+
+// Une archive .zip compressée (deflate), comme la referait un autre outil.
+function zipDeflate(fichiers) {
+  const locaux = [], central = [];
+  let decalage = 0;
+  for (const [nom, contenu] of Object.entries(fichiers)) {
+    const n = Buffer.from(nom), comp = zlib.deflateRawSync(contenu), crc = zlib.crc32(contenu);
+    const l = Buffer.alloc(30);
+    l.writeUInt32LE(0x04034b50, 0); l.writeUInt16LE(20, 4); l.writeUInt16LE(8, 8);
+    l.writeUInt32LE(crc, 14); l.writeUInt32LE(comp.length, 18); l.writeUInt32LE(contenu.length, 22); l.writeUInt16LE(n.length, 26);
+    locaux.push(l, n, comp);
+    const c = Buffer.alloc(46);
+    c.writeUInt32LE(0x02014b50, 0); c.writeUInt16LE(20, 4); c.writeUInt16LE(20, 6); c.writeUInt16LE(8, 10);
+    c.writeUInt32LE(crc, 16); c.writeUInt32LE(comp.length, 20); c.writeUInt32LE(contenu.length, 24); c.writeUInt16LE(n.length, 28);
+    c.writeUInt32LE(decalage, 42);
+    central.push(c, n);
+    decalage += 30 + n.length + comp.length;
+  }
+  const cd = Buffer.concat(central);
+  const e = Buffer.alloc(22);
+  e.writeUInt32LE(0x06054b50, 0); e.writeUInt16LE(Object.keys(fichiers).length, 8); e.writeUInt16LE(Object.keys(fichiers).length, 10);
+  e.writeUInt32LE(cd.length, 12); e.writeUInt32LE(decalage, 16);
+  return Buffer.concat([...locaux, cd, e]);
+}
+
+// Rendre l'enfant n° deckIndex actif : une tape sur sa puce, au départ.
 async function choisirEnfant(page, deckIndex) {
   const deck = "deck-" + (deckIndex + 1);
   await page.waitForSelector("#vue-depart:not([hidden])");
   if (await page.evaluate(() => flashcards.enfantActif) === deck) return;
-  await page.click("#changer-enfant");
-  await page.click("[data-choisir='" + deck + "']");
-  await page.click("#enfants-retour");
-  await page.waitForSelector("#vue-depart:not([hidden])");
+  await page.click(".puce-enfant[data-enfant='" + deck + "']");
+  await page.waitForFunction((d) => flashcards.enfantActif === d, deck);
+}
+
+// Appuyer et maintenir un bouton du parent (Parent, encore).
+async function maintenir(page, selecteur, ms) {
+  const b = await page.locator(selecteur).boundingBox();
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(ms || 1000);
+  await page.mouse.up();
 }
 
 async function commencerSeance(page, deckIndex, mode) {
@@ -194,7 +257,7 @@ test("enfants : premier lancement, ajouter, choisir l'actif, le retrouver au rec
   assert.equal(await page.getAttribute("[data-choisir='deck-1']", "aria-pressed"), "true");
   await page.click("#enfants-retour");
   assert.match(await page.textContent("#enfant-actif"), /Léa/);
-  assert.equal((await page.textContent("#changer-enfant")).trim(), "Enfants");
+  assert.equal((await page.textContent("#changer-enfant")).trim(), "Ajouter un enfant");
   assert.match(await page.textContent("#mode-info"), /3 cartes pour cette séance/);
 
   // Un deuxième : ajouté, pas actif tant qu'on ne le choisit pas.
@@ -207,7 +270,7 @@ test("enfants : premier lancement, ajouter, choisir l'actif, le retrouver au rec
   assert.equal(await page.getAttribute("[data-choisir='deck-1']", "aria-pressed"), "false");
   await page.click("#enfants-retour");
   assert.match(await page.textContent("#enfant-actif"), /Sami/);
-  assert.equal((await page.textContent("#changer-enfant")).trim(), "Changer d'enfant");
+  assert.equal((await page.textContent("#changer-enfant")).trim(), "Gérer les enfants");
 
   // L'enfant actif est retenu sur l'appareil.
   await ecrituresFaites(page);
@@ -249,6 +312,73 @@ test("enfants : premier lancement, ajouter, choisir l'actif, le retrouver au rec
   await page.click("#ajouter-enfant");
   const noe = await page.evaluate(() => Object.values(Stockage.etat.decks).find((d) => d.name === "Noé").id);
   assert.equal(await page.evaluate((id) => !!Stockage.entree(id, "carte-x"), noe), true);
+  assert.deepEqual(erreurs, []);
+  await contexte.close();
+});
+
+test("départ : changer d'enfant d'une tape, chacun sa couleur, son filtre et son dernier mode ; raccourcis rappelés", async () => {
+  const { page, contexte, erreurs } = await ouvrirAvecEnfants("/flashcards/index.html", null, ["Léa", "Sami", "Noé"]);
+  await page.waitForSelector("#vue-depart:not([hidden])");
+  // Tous les enfants au départ, l'actif coché.
+  const puces = await page.$$eval(".puce-enfant", (bs) => bs.map((b) => [b.dataset.enfant, b.getAttribute("aria-checked")]));
+  assert.deepEqual(puces, [["deck-1", "true"], ["deck-2", "false"], ["deck-3", "false"]]);
+  // Trois couleurs différentes, enregistrées dans les paquets (elles suivent la sauvegarde).
+  const couleurs = await page.evaluate(() => Object.values(Stockage.etat.decks).map((d) => d.color));
+  assert.equal(new Set(couleurs).size, 3, "une couleur par enfant : " + couleurs);
+  const theme = () => page.evaluate(() => [getComputedStyle(document.documentElement).getPropertyValue("--enfant").trim(),
+    getComputedStyle(document.documentElement).backgroundColor]);
+  const [c1, fond1] = await theme();
+  assert.equal(c1, couleurs[0]);
+
+  // Une tape : Sami joue, sans passer par l'écran des enfants.
+  await page.click(".puce-enfant[data-enfant='deck-2']");
+  assert.equal(await page.evaluate(() => flashcards.enfantActif), "deck-2");
+  assert.equal(await page.isVisible("#vue-depart"), true);
+  assert.equal(await page.getAttribute(".puce-enfant[data-enfant='deck-2']", "aria-checked"), "true");
+  const [c2, fond2] = await theme();
+  assert.equal(c2, couleurs[1]);
+  assert.notEqual(fond2, fond1, "le départ change de teinte avec l'enfant");
+
+  // Le filtre est retenu par enfant : Chiffres pour Sami, Tout pour Léa.
+  await page.click("#filtre [data-filtre='nombres']");
+  await page.keyboard.press("1");
+  assert.equal(await page.evaluate(() => flashcards.enfantActif), "deck-1", "touche 1 → le premier enfant");
+  assert.equal(await page.getAttribute("#filtre [data-filtre='tout']", "aria-checked"), "true");
+  await page.keyboard.press("2");
+  assert.equal(await page.getAttribute("#filtre [data-filtre='nombres']", "aria-checked"), "true");
+  await page.keyboard.press("8");
+  assert.equal(await page.evaluate(() => flashcards.enfantActif), "deck-2", "une touche sans enfant ne fait rien");
+
+  // Le dernier mode est marqué, et Entrée le relance.
+  assert.equal(await page.isVisible("#mode-montrer .tuile-marque"), true);
+  assert.equal(await page.isVisible("#mode-choisir .tuile-marque"), false);
+  await page.evaluate(() => { flashcards.config.verrouFini = 10; });
+  // Entrée, alors que le bouton « Chiffres » a encore le focus.
+  await page.keyboard.press("Enter");
+  await page.waitForSelector("#vue-enfant:not([hidden])");
+  assert.equal(await page.evaluate(() => [flashcards.seance.deck, flashcards.seance.mode, flashcards.seance.filtre].join()), "deck-2,show,nombres");
+  // L'écran de la séance porte la teinte de l'enfant.
+  assert.equal(await page.evaluate(() => getComputedStyle(document.getElementById("vue-enfant")).backgroundColor), fond2);
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("Escape");
+  await page.waitForSelector("#vue-depart:not([hidden])");
+
+  // Les raccourcis sont rappelés au départ.
+  const rappel = await page.textContent("#raccourcis");
+  for (const t of ["→", "↑", "←", "su", "hésitant", "pas su", "Échap", "deux doigts"]) assert.ok(rappel.includes(t), "raccourci absent : " + t);
+
+  // La couleur se change dans l'écran des enfants.
+  await page.click("#changer-enfant");
+  await page.click(".paquet-reglage[data-deck='deck-3'] .nuance[title='sarcelle']");
+  assert.equal(await page.evaluate(() => Stockage.etat.decks["deck-3"].color), "#00796b");
+  assert.equal(await page.getAttribute(".paquet-reglage[data-deck='deck-3'] .nuance[title='sarcelle']", "aria-checked"), "true");
+  // Les cartes par jour, aux boutons − et +, bornées.
+  const cap = page.locator(".paquet-reglage[data-deck='deck-3'] input[type='number']");
+  await page.click(".paquet-reglage[data-deck='deck-3'] .pas[aria-label='Une carte de plus']");
+  assert.equal(await cap.inputValue(), "7");
+  assert.equal(await page.evaluate(() => Stockage.etat.decks["deck-3"].daily_cap), 7);
+  await page.click(".paquet-reglage[data-deck='deck-3'] .pas[aria-label='Une carte de moins']");
+  assert.equal(await page.isDisabled(".paquet-reglage[data-deck='deck-3'] .pas[aria-label='Une carte de moins']"), true, "6 est le minimum");
   assert.deepEqual(erreurs, []);
   await contexte.close();
 });
@@ -308,7 +438,7 @@ test("séance « montrer » : écran nu, l'enfant à un doigt ne note rien, le p
   // Appui long à deux doigts : fin de séance, par le parent.
   await toucher.deuxDoigts.appuiLong(1100);
   assert.equal(await page.isVisible("#vue-fini"), true);
-  assert.equal((await page.textContent("#vue-fini")).trim(), "fini");
+  assert.equal((await page.textContent("#vue-fini .fini")).trim(), "fini");
   const seance = await page.evaluate(() => Object.values(Stockage.etat.sessions)[0]);
   assert.equal(seance.ended_by, "parent");
   // Verrouillé : taper ne sert à rien, puis retour au départ.
@@ -408,7 +538,7 @@ test("séance « choisir » : seulement après « montrer » ; deux images sans 
   // Le tableau de bord ne compte pas une réussite en choisir comme un mot dit.
   await page.keyboard.press("Escape");
   await page.waitForSelector("#vue-depart:not([hidden])", { timeout: 4000 });
-  await page.click("#ouvrir-parent");
+  await maintenir(page, "#ouvrir-parent");
   await page.click("[data-onglet='tableau']");
   await page.click("#tableau-enfant button[data-deck='deck-2']");
   const dits = await page.$eval(".carte-stats[data-deck='deck-2'] dl", (dl) => {
@@ -528,17 +658,24 @@ test("réserve : sans lettres actives, pas de filtre Lettres ; une installation 
   assert.equal(await page.isVisible("#filtre button[data-filtre='nombres']"), true, "les chiffres 1 à 3 sont en séance");
   assert.equal(await page.isVisible("#filtre button[data-filtre='tout']"), true);
 
-  // Une base d'avant la réserve : tout actif, la lettre A déjà montrée.
-  await page.evaluate(async () => {
-    const etat = Stockage.etat;
+  // Une base d'avant la réserve (et d'avant les magasins séparés : un seul
+  // enregistrement) : tout actif, la lettre A déjà montrée.
+  const ancien = await page.evaluate(() => {
+    const etat = JSON.parse(JSON.stringify(Stockage.etat));
     delete etat.migrations;
     for (const c of Object.values(etat.cards)) c.suspended = false;
     etat.reviews["r-a"] = { id: "r-a", session_id: "s", deck_id: "deck-1", card_id: "letter-A", grade: "knew", mode: "show", at: Date.now() };
-    Stockage.enregistrerPaquet(etat.decks["deck-1"]);
-    await new Promise((ok) => setTimeout(ok, 100));
+    return etat;
   });
-  await page.reload();
-  await page.waitForFunction(() => window.flashcards && window.flashcards.pret);
+  await installerBaseV1(page, ancien);
+  // Tout est passé dans les magasins, l'ancien enregistrement est effacé.
+  const base_ = await page.evaluate(() => new Promise((ok) => {
+    const r = indexedDB.open("flashcards");
+    r.onsuccess = () => { const n = [...r.result.objectStoreNames].sort(); r.result.close(); ok(n); };
+  }));
+  assert.deepEqual(base_, ["cards", "deck_cards", "decks", "media", "meta", "reviews", "sessions"]);
+  assert.deepEqual(await page.evaluate(() => [Object.keys(Stockage.etat.decks).sort(), Object.keys(Stockage.etat.deck_cards).length, !!Stockage.etat.reviews["r-a"]]),
+    [["deck-1", "deck-2"], Object.keys(ancien.deck_cards).length, true]);
   const apres = await page.evaluate(() => ({
     a: Stockage.etat.cards["letter-A"].suspended,
     b: Stockage.etat.cards["letter-B"].suspended,
@@ -630,11 +767,16 @@ test("sauvegarde : exporter sur la tablette, importer sur un autre appareil, tou
   await a.page.click("[data-onglet='reglages']");
   assert.match(await a.page.textContent("#sauvegarde-statut"), /Aucune sauvegarde/);
   const [telechargement] = await Promise.all([a.page.waitForEvent("download"), a.page.click("#exporter")]);
-  assert.match(telechargement.suggestedFilename(), /^flashcards-\d{4}-\d{2}-\d{2}\.json$/);
+  assert.match(telechargement.suggestedFilename(), /^flashcards-\d{4}-\d{2}-\d{2}\.zip$/);
   const fichier = await telechargement.path();
-  const contenu = JSON.parse(fs.readFileSync(fichier, "utf8"));
+  const archive = lireZip(fs.readFileSync(fichier));
+  const contenu = JSON.parse(archive["sauvegarde.json"].toString("utf8"));
   assert.equal(contenu.format, "flashcards-sauvegarde");
-  assert.equal(Object.keys(contenu.medias).length, 1, "la photo est dans le fichier");
+  assert.equal(contenu.version, 2);
+  const [photo] = Object.values(contenu.medias);
+  assert.equal(Object.keys(contenu.medias).length, 1, "la photo est dans l'archive");
+  assert.match(photo.fichier, /^medias\/[0-9a-f]+\.webp$/);
+  assert.deepEqual([...archive[photo.fichier]], [1, 2, 3, 4], "la photo, à part, telle quelle");
   await a.page.waitForFunction(() => /téléchargée/.test(document.getElementById("sauvegarde-message").textContent));
   assert.match(await a.page.textContent("#sauvegarde-statut"), /Dernière sauvegarde/);
 
@@ -684,6 +826,106 @@ test("sauvegarde : exporter sur la tablette, importer sur un autre appareil, tou
   assert.deepEqual(a.erreurs, []);
   assert.deepEqual(b.erreurs, []);
   await Promise.all([a.contexte.close(), b.contexte.close(), c.contexte.close()]);
+});
+
+test("stockage : une note n'écrit que ce qui change, et une archive compressée par un autre outil s'importe", async () => {
+  const { page, contexte, erreurs } = await ouvrirAvecEnfants("/flashcards/index.html");
+  await commencerSeance(page, 0, "show");
+  await ecrituresFaites(page);
+  await page.evaluate(() => {
+    window.__ecrits = [];
+    const put = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function (v, k) { window.__ecrits.push(this.name); return put.call(this, v, k); };
+  });
+  await page.keyboard.press("ArrowRight");
+  await ecrituresFaites(page);
+  assert.deepEqual((await page.evaluate(() => window.__ecrits)).sort(), ["deck_cards", "reviews"], "une note : son entrée et sa révision");
+  // Et la note survit au rechargement.
+  const carte = await page.evaluate(() => Object.values(Stockage.etat.reviews)[0].card_id);
+  await page.reload();
+  await page.waitForFunction(() => window.flashcards && window.flashcards.pret);
+  assert.equal(await page.evaluate((c) => Stockage.entree("deck-1", c).box, carte), 2);
+
+  // Une sauvegarde repassée par un autre outil (compressée) : elle s'importe.
+  const etat = await page.evaluate(() => Stockage.etat);
+  etat.decks["deck-2"].name = "Inès";
+  const zip = zipDeflate({
+    "sauvegarde.json": Buffer.from(JSON.stringify({ format: "flashcards-sauvegarde", version: 2, exporte_le: Date.now(), etat,
+      medias: { "photo-1": { fichier: "medias/photo-1.png", type: "image/png" } } })),
+    "medias/photo-1.png": png([10, 200, 30]),
+  });
+  await page.goto(base + "/flashcards/index.html#parent");
+  await page.reload();
+  await page.waitForFunction(() => window.flashcards && window.flashcards.pret);
+  await page.click("[data-onglet='reglages']");
+  page.once("dialog", (d) => d.accept());
+  await page.setInputFiles("#importer-sauvegarde", { name: "repassee.zip", mimeType: "application/zip", buffer: zip });
+  await page.waitForFunction(() => /importée/.test(document.getElementById("sauvegarde-message").textContent));
+  assert.equal(await page.evaluate(() => Stockage.etat.decks["deck-2"].name), "Inès");
+  assert.equal(await page.evaluate(async () => (await Stockage.lireMedia("photo-1")).type), "image/png");
+  // Une archive qui n'est pas une sauvegarde est refusée sans rien toucher.
+  page.once("dialog", (d) => d.accept());
+  await page.setInputFiles("#importer-sauvegarde", { name: "autre.zip", mimeType: "application/zip", buffer: zipDeflate({ "lisez-moi.txt": Buffer.from("bonjour") }) });
+  await page.waitForFunction(() => /pas une sauvegarde/.test(document.getElementById("sauvegarde-message").textContent));
+  assert.equal(await page.evaluate(() => Stockage.etat.decks["deck-2"].name), "Inès");
+  assert.deepEqual(erreurs, []);
+  await contexte.close();
+});
+
+test("petits gardes-fous : « Parent » se maintient, « fini » plus court quand le parent finit, « encore » relance quelques cartes", async () => {
+  const { page, contexte, erreurs } = await ouvrirAvecEnfants("/flashcards/index.html");
+  await page.waitForSelector("#vue-depart:not([hidden])");
+  // Une tape sur « Parent » n'ouvre rien : elle dit seulement « Maintenir ».
+  await page.click("#ouvrir-parent");
+  assert.equal(await page.isVisible("#vue-depart"), true);
+  assert.equal((await page.textContent("#ouvrir-parent")).trim(), "Maintenir");
+  await maintenir(page, "#ouvrir-parent");
+  assert.equal(await page.isVisible("#vue-parent"), true, "maintenu, il ouvre");
+  await page.click("#parent-fermer");
+  // Au clavier, tout de suite.
+  await page.focus("#ouvrir-parent");
+  await page.keyboard.press("Enter");
+  assert.equal(await page.isVisible("#vue-parent"), true, "au clavier, il ouvre");
+  await page.click("#parent-fermer");
+
+  // Le parent finit : « fini » ne verrouille que quelques secondes.
+  await page.evaluate(() => { flashcards.config.verrouFini = 30000; flashcards.config.verrouFiniParent = 300; });
+  await commencerSeance(page, 0, "show");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("Escape");
+  assert.equal(await page.isVisible("#vue-fini"), true, "Échap finit la séance sans sauter « fini »");
+  await page.waitForSelector("#vue-depart:not([hidden])", { timeout: 2000 });
+
+  // Séance finie d'elle-même (plafond, ou plus rien de prévu) : « fini »
+  // verrouillé, mais « encore » est là.
+  await page.evaluate(() => { flashcards.config.verrouFiniParent = 30000; });
+  await page.click("#mode-montrer");
+  await page.waitForSelector("#vue-enfant:not([hidden])");
+  while (await page.evaluate(() => !!flashcards.seance)) await page.keyboard.press("ArrowRight");
+  assert.equal(await page.isVisible("#vue-fini"), true);
+  assert.match(await page.evaluate(() => Object.values(Stockage.etat.sessions).at(-1).ended_by), /^(cap|epuise)$/);
+  assert.equal(await page.isVisible("#encore"), true);
+  // Une tape d'enfant ne relance rien.
+  await page.click("#encore");
+  await page.waitForTimeout(200);
+  assert.equal(await page.isVisible("#vue-fini"), true);
+  // Maintenu : trois cartes de plus, au-delà du plafond.
+  await maintenir(page, "#encore");
+  await page.waitForSelector("#vue-enfant:not([hidden])");
+  assert.deepEqual(await page.evaluate(() => [flashcards.seance.file.length, flashcards.seance.mode, flashcards.seance.deck]), [3, "show", "deck-1"]);
+  assert.equal(await page.evaluate(() => Object.values(Stockage.etat.sessions).at(-1).encore), true);
+  for (let i = 0; i < 3; i++) await page.keyboard.press("ArrowRight");
+  assert.equal(await page.isVisible("#vue-fini"), true);
+  // Au clavier : Entrée pour encore, Échap pour revenir.
+  if (await page.isVisible("#encore")) {
+    await page.keyboard.press("Enter");
+    await page.waitForSelector("#vue-enfant:not([hidden])");
+    await page.keyboard.press("Escape");
+  }
+  await page.keyboard.press("Escape");
+  await page.waitForSelector("#vue-depart:not([hidden])", { timeout: 1000 });
+  assert.deepEqual(erreurs, []);
+  await contexte.close();
 });
 
 test("au départ : les photos d'abord, puis le rappel de sauvegarde seulement quand il y a des progrès à perdre", async () => {

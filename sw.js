@@ -2,7 +2,7 @@
 // démarre sans réseau. Les données et les médias ne passent pas par ici :
 // ils vivent dans IndexedDB (voir flashcards/stockage.js).
 // Changer VERSION à chaque publication pour purger l'ancienne copie.
-const VERSION = "jeux-v7";
+const VERSION = "jeux-v9";
 const COQUILLE = [
   "./",
   "index.html",
@@ -11,6 +11,7 @@ const COQUILLE = [
   "icones/icone-192.png",
   "icones/icone-512.png",
   "mot-a-mot/index.html",
+  "mot-a-mot/img/images.js",
   "flashcards/index.html",
   "flashcards/style.css",
   "flashcards/app.js",

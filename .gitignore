@@ -1,2 +1,5 @@
 node_modules/
 .vercel
+outils/images/originaux/
+__pycache__/
+.venv/

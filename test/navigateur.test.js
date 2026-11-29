@@ -76,7 +76,7 @@ test("critère 1 : aucun caractère de texte sur le plateau", async () => {
     const attributs = await page.evaluate(() =>
       [...document.querySelectorAll("#plateau [title], #plateau [alt]:not([alt=''])")].length);
     assert.equal(attributs, 0);
-    await page.keyboard.press(String(1 + (i % 4)));
+    await page.keyboard.press(String(1 + (i % 9)));
   }
   await contexte.close();
 });
@@ -95,17 +95,19 @@ async function verifierFils(page) {
     const R = document.getElementById("plateau").getBoundingClientRect();
     const rel = (r) => ({ x: r.left - R.left, y: r.top - R.top, width: r.width, height: r.height });
     const plaque = document.getElementById("centre");
+    const rangs = motAMot.etat.coins.map((_, i) => i + 1);
     return {
       plaque: rel(plaque.getBoundingClientRect()),
       rayon: parseFloat(getComputedStyle(plaque).borderTopLeftRadius),
-      cercles: [1, 2, 3, 4].map((i) => rel(document.getElementById("coin-" + i).getBoundingClientRect())),
-      fils: [1, 2, 3, 4].map((i) => {
+      cercles: rangs.map((i) => rel(document.getElementById("coin-" + i).getBoundingClientRect())),
+      fils: rangs.map((i) => {
         const l = document.getElementById("fil-" + i);
         return ["x1", "y1", "x2", "y2"].map((a) => parseFloat(l.getAttribute(a)));
       }),
     };
   });
-  for (let i = 0; i < 4; i++) {
+  assert.equal(await page.locator("#fils line").count(), mesures.cercles.length, "un fil par cercle");
+  for (let i = 0; i < mesures.cercles.length; i++) {
     const [x1, y1, x2, y2] = mesures.fils[i];
     const d1 = distanceContourArrondi(x1, y1, mesures.plaque, mesures.rayon);
     assert.ok(Math.abs(d1) < 0.5, "fil " + (i + 1) + " ne touche pas la plaque : " + d1.toFixed(2) + " px");
@@ -120,7 +122,7 @@ async function verifierRognage(page, largeur, hauteur) {
   const r = await page.evaluate(() => {
     const boite = (id) => document.getElementById(id).getBoundingClientRect().toJSON();
     return {
-      formes: ["centre", "coin-1", "coin-2", "coin-3", "coin-4", "barre"].map(boite),
+      formes: ["centre", ...motAMot.etat.coins.map((_, i) => "coin-" + (i + 1)), "barre"].map(boite),
       defilement: [document.documentElement.scrollWidth, document.documentElement.scrollHeight],
       plateau: boite("plateau"),
     };
@@ -134,26 +136,50 @@ async function verifierRognage(page, largeur, hauteur) {
   const carre = r.formes[0];
   assert.ok(Math.abs(carre.width - carre.height) < 1, "la plaque n'est pas carrée");
   const cadres = await page.evaluate(() => [...document.querySelectorAll("#plateau .forme")].map((f) => getComputedStyle(f).borderTopWidth));
-  assert.deepEqual(cadres, ["0px", "0px", "0px", "0px", "0px"], "aucune forme ne doit avoir de cadre");
+  assert.equal(cadres.length, r.formes.length - 1);
+  assert.ok(cadres.every((c) => c === "0px"), "aucune forme ne doit avoir de cadre");
   assert.ok(carre.bottom <= r.plateau.bottom + 0.5 && carre.top >= r.plateau.top - 0.5);
+  // Rien ne se chevauche : ni deux cercles, ni un cercle et la plaque.
+  const cercles = r.formes.slice(1, -1);
+  const centreDe = (f) => [f.left + f.width / 2, f.top + f.height / 2];
+  for (let i = 0; i < cercles.length; i++) {
+    for (let j = i + 1; j < cercles.length; j++) {
+      const [ax, ay] = centreDe(cercles[i]), [bx, by] = centreDe(cercles[j]);
+      assert.ok(Math.hypot(ax - bx, ay - by) >= cercles[i].width, "cercles " + (i + 1) + " et " + (j + 1) + " se touchent à " + largeur + "×" + hauteur);
+    }
+    const [cx, cy] = centreDe(cercles[i]);
+    const dx = Math.max(carre.left - cx, 0, cx - carre.right), dy = Math.max(carre.top - cy, 0, cy - carre.bottom);
+    assert.ok(Math.hypot(dx, dy) > cercles[i].width / 2, "le cercle " + (i + 1) + " mord sur la plaque à " + largeur + "×" + hauteur);
+  }
 }
 
-test("critères 4 et 5 : fils exacts et rien de rogné, à toutes tailles, après redimensionnement", async () => {
-  const { page, contexte } = await ouvrir(...TAILLES[0]);
-  for (const [l, h] of TAILLES) {
-    await page.setViewportSize({ width: l, height: h });
-    await page.waitForTimeout(50);
-    await verifierRognage(page, l, h);
+for (const nombre of [9, 4]) {
+  test("critères 4 et 5 (" + (nombre + 1) + " images) : fils exacts, rien de rogné ni de chevauché, à toutes tailles", async () => {
+    const { page, contexte } = await ouvrir(...TAILLES[0]);
+    await page.evaluate((n) => motAMot.changerNombre(n), nombre);
+    assert.equal(await page.locator("#plateau .cercle").count(), nombre);
+    for (const [l, h] of TAILLES) {
+      await page.setViewportSize({ width: l, height: h });
+      await page.waitForTimeout(50);
+      await verifierRognage(page, l, h);
+      await verifierFils(page);
+      // Diamètre des cercles : 20 % du plus petit côté de l'écran.
+      const d = await page.evaluate(() => document.getElementById("coin-1").getBoundingClientRect().width);
+      assert.ok(Math.abs(d - 0.2 * Math.min(l, h)) < 1, "diamètre " + d + " à " + l + "×" + h);
+      // Les touches 1… suivent l'ordre de lecture : de haut en bas, de gauche à droite.
+      const centres = await page.evaluate(() => [...document.querySelectorAll("#plateau .cercle")].map((c) => {
+        const r = c.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }));
+      for (let i = 1; i < centres.length; i++) {
+        const [ax, ay] = centres[i - 1], [bx, by] = centres[i];
+        assert.ok(ay < by - 1 || (Math.abs(ay - by) <= 1 && ax < bx), "ordre de lecture rompu au cercle " + (i + 1));
+      }
+    }
+    // Après navigation, les fils restent justes.
+    await page.keyboard.press("2");
     await verifierFils(page);
-    // Diamètre des cercles ≈ 20 % du plus petit côté.
-    const d = await page.evaluate(() => document.getElementById("coin-1").getBoundingClientRect().width);
-    assert.ok(Math.abs(d - 0.2 * Math.min(l, h)) < 1, "diamètre " + d + " à " + l + "×" + h);
-  }
-  // Après navigation, les fils restent justes.
-  await page.keyboard.press("2");
-  await verifierFils(page);
-  await contexte.close();
-});
+    await contexte.close();
+  });
+}
 
 test("critère 7 : l'appui inverse le cercle, le relâchement navigue", async () => {
   const { page, contexte } = await ouvrir();
@@ -239,7 +265,7 @@ test("critère 8 : taper le centre ne produit rien", async () => {
   await contexte.close();
 });
 
-test("critère 3 : les cinq images changent dans la même frame, en moins de 300 ms", async () => {
+test("critère 3 : les dix images changent dans la même frame, en moins de 300 ms", async () => {
   const { page, contexte } = await ouvrir();
   await page.evaluate(() => {
     window.__frames = 0;
@@ -249,7 +275,7 @@ test("critère 3 : les cinq images changent dans la même frame, en moins de 300
     const obs = new MutationObserver((liste) => {
       for (const m of liste) window.__mutations.push({ cible: m.target.id, frame: window.__frames, t: performance.now() });
     });
-    for (const id of ["centre", "coin-1", "coin-2", "coin-3", "coin-4"])
+    for (const id of ["centre", ...motAMot.etat.coins.map((_, i) => "coin-" + (i + 1))])
       obs.observe(document.getElementById(id), { childList: true });
   });
   await page.waitForTimeout(100);
@@ -257,7 +283,7 @@ test("critère 3 : les cinq images changent dans la même frame, en moins de 300
   await page.waitForTimeout(100);
   const mutations = await page.evaluate(() => window.__mutations);
   const cibles = new Set(mutations.map((m) => m.cible));
-  assert.equal(cibles.size, 5, "cinq formes modifiées : " + [...cibles]);
+  assert.equal(cibles.size, 10, "dix formes modifiées : " + [...cibles]);
   assert.equal(new Set(mutations.map((m) => m.frame)).size, 1, "les changements s'étalent sur plusieurs frames");
   for (const m of mutations) assert.ok(m.t - t0 < 300, "trop lent : " + (m.t - t0) + " ms");
   await contexte.close();
@@ -282,10 +308,10 @@ test("barre du père : retour, hasard, e-ink (mémorisé), raccourcis clavier", 
   await page.click("#bouton-hasard");
   assert.notEqual((await idsAffiches(page)).centre, e0.centre);
 
-  // La barre ne contient que quatre commandes, sans couleur.
+  // La barre ne contient que cinq commandes, sans couleur.
   const barre = await page.evaluate(() => [...document.querySelectorAll("#barre button")].map((b) => ({
     texte: b.textContent, couleur: getComputedStyle(b).color, fond: getComputedStyle(b).backgroundColor })));
-  assert.deepEqual(barre.map((b) => b.texte), ["Jeux", "Retour", "Au hasard", "E-ink"]);
+  assert.deepEqual(barre.map((b) => b.texte), ["Jeux", "Retour", "Au hasard", "10 images", "E-ink"]);
   for (const b of barre) for (const c of [b.couleur, b.fond]) {
     const [r, g, bl] = c.match(/\d+/g).map(Number);
     assert.ok(r === g && g === bl, "couleur dans la barre : " + c);
@@ -310,6 +336,31 @@ test("barre du père : retour, hasard, e-ink (mémorisé), raccourcis clavier", 
   await contexte.close();
 });
 
+test("dix images par défaut ; « 10 images » passe à cinq (mémorisé) et revient", async () => {
+  const { page, contexte } = await ouvrir();
+  assert.equal((await idsAffiches(page)).coins.length, 9);
+  assert.equal(await page.locator("#plateau .cercle").count(), 9);
+  await page.keyboard.press("9");
+  assert.equal(await page.isDisabled("#bouton-retour"), false);
+  const centre = (await idsAffiches(page)).centre;
+  await page.click("#bouton-images");
+  assert.equal((await page.textContent("#bouton-images")).trim(), "5 images");
+  const cinq = await idsAffiches(page);
+  assert.equal(cinq.centre, centre, "le centre reste");
+  assert.equal(cinq.coins.length, 4);
+  assert.equal(await page.locator("#plateau .cercle").count(), 4);
+  assert.equal(await page.locator("#fils line").count(), 4);
+  assert.equal(await page.isDisabled("#bouton-retour"), true, "l'historique repart");
+  await verifierFils(page);
+  await page.reload();
+  await page.waitForFunction(() => window.motAMot && window.motAMot.etat);
+  assert.equal((await idsAffiches(page)).coins.length, 4, "le choix est mémorisé");
+  await page.click("#bouton-images");
+  assert.equal((await page.textContent("#bouton-images")).trim(), "10 images");
+  assert.equal((await idsAffiches(page)).coins.length, 9);
+  await contexte.close();
+});
+
 test("purge de la dalle : le voile noir apparaît une frame puis disparaît ; API constructeur prioritaire", async () => {
   const { page, contexte } = await ouvrir();
   const r = await page.evaluate(() => new Promise((res) => {
@@ -326,10 +377,11 @@ test("purge de la dalle : le voile noir apparaît une frame puis disparaît ; AP
   await contexte.close();
 });
 
-test("critère 10 : une notion avec un chemin d'image est rendue en <img> préchargée", async () => {
+test("critère 10 : une notion avec un chemin d'image est rendue en <img>, décodée avant d'être montrée", async () => {
   // Copie temporaire de la page avec une ligne de plus, et une vraie image à côté.
   const dossier = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "motamot-"));
   fs.mkdirSync(path.join(dossier, "img"));
+  fs.writeFileSync(path.join(dossier, "img", "images.js"), "var IMAGES = {};");
   fs.writeFileSync(path.join(dossier, "img", "exemple.svg"),
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><circle cx="5" cy="5" r="4"/></svg>');
   const html = fs.readFileSync(CHEMIN_HTML, "utf8").replace(
@@ -345,8 +397,8 @@ test("critère 10 : une notion avec un chemin d'image est rendue en <img> préch
   page.on("pageerror", (e) => erreurs.push(String(e)));
   await page.goto("file://" + copie);
   await page.waitForFunction(() => window.motAMot && window.motAMot.etat);
-  const rendu = await page.evaluate(() => {
-    const ok = motAMot.aller("exemple");
+  const rendu = await page.evaluate(async () => {
+    const ok = await motAMot.aller("exemple");
     const img = document.querySelector("#centre img");
     return {
       ok,
@@ -362,8 +414,110 @@ test("critère 10 : une notion avec un chemin d'image est rendue en <img> préch
   assert.equal(rendu.centre, "exemple");
   assert.equal(rendu.img, true, "la notion à chemin est rendue en <img>");
   assert.equal(rendu.alt, "", "aucun texte alternatif affichable");
-  assert.equal(rendu.chargee, true, "l'image est préchargée et décodée");
-  assert.equal(rendu.glyphesAilleurs, 4, "les quatre coins restent des glyphes");
+  assert.equal(rendu.chargee, true, "l'image est chargée et décodée quand le plateau change");
+  assert.equal(rendu.glyphesAilleurs, 9, "les neuf voisines restent des glyphes");
+  await contexte.close();
+  fs.rmSync(dossier, { recursive: true, force: true });
+});
+
+test("plusieurs images par notion (img/images.js) : chargées à la demande, la même du coin au centre, l'emoji si l'image manque", async () => {
+  const { charger } = require("./charger");
+  const { NOTIONS } = charger();
+  const dossier = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "motamot-"));
+  fs.mkdirSync(path.join(dossier, "img"));
+  const manifeste = {};
+  for (const n of NOTIONS) {
+    manifeste[n[1]] = [];
+    if (n[1] === "chien") { manifeste.chien.push("img/chien/absente.webp"); continue; } // fichier manquant
+    fs.mkdirSync(path.join(dossier, "img", n[1]));
+    for (let v = 1; v <= 3; v++) {
+      const f = "img/" + n[1] + "/0" + v + ".svg";
+      fs.writeFileSync(path.join(dossier, f), '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="' + (3 * v) + '" height="9"/></svg>');
+      manifeste[n[1]].push(f);
+    }
+  }
+  fs.writeFileSync(path.join(dossier, "img", "images.js"), "var IMAGES = " + JSON.stringify(manifeste) + ";");
+  const copie = path.join(dossier, "index.html");
+  fs.writeFileSync(copie, fs.readFileSync(CHEMIN_HTML, "utf8"));
+
+  const contexte = await navigateur.newContext({ viewport: { width: 1024, height: 768 } });
+  const page = await contexte.newPage();
+  const erreurs = [];
+  const demandees = new Set();
+  page.on("pageerror", (e) => erreurs.push(String(e)));
+  page.on("request", (r) => { if (/\/img\/.+\.(svg|webp)$/.test(r.url())) demandees.add(r.url()); });
+  await page.goto("file://" + copie);
+  await page.waitForFunction(() => window.motAMot && window.motAMot.etat);
+  await page.waitForFunction(() => document.querySelectorAll("#plateau img").length === 10);
+
+  // Jamais tout : le plateau, ses neuf suites et le prochain hasard, au plus.
+  const enMemoire = await page.evaluate(() => motAMot.imagesEnMemoire.length);
+  assert.ok(enMemoire <= 10 * 11, "trop d'images gardées : " + enMemoire);
+  assert.ok(demandees.size < (NOTIONS.length - 1) * 3 / 2, "trop d'images demandées : " + demandees.size);
+
+  // L'image désignée devient le centre, la même ; Retour rend les mêmes images.
+  const srcs = () => page.evaluate(() => [...document.querySelectorAll("#plateau .forme")].map((f) => f.firstChild && (f.firstChild.getAttribute("src") || f.firstChild.textContent)));
+  const avant = await srcs();
+  const coin = await page.getAttribute("#coin-3 img", "src");
+  await page.keyboard.press("3");
+  await page.waitForFunction((c) => document.querySelector("#centre img") && document.querySelector("#centre img").getAttribute("src") === c, coin);
+  await page.keyboard.press("Backspace");
+  await page.waitForFunction((a) => JSON.stringify([...document.querySelectorAll("#plateau .forme")].map((f) => f.firstChild && (f.firstChild.getAttribute("src") || f.firstChild.textContent))) === JSON.stringify(a), avant);
+
+  // Une notion revient avec une autre de ses images, pas toujours la même.
+  const vues = new Set();
+  for (let i = 0; i < 6; i++) {
+    await page.evaluate(() => motAMot.aller("chat"));
+    vues.add(await page.getAttribute("#centre img", "src"));
+    await page.evaluate(() => motAMot.aller("soleil"));
+  }
+  assert.ok(vues.size >= 2, "toujours la même image : " + [...vues]);
+
+  // Image manquante : l'emoji prend la place, sans erreur.
+  await page.evaluate(() => motAMot.aller("chien"));
+  await page.waitForFunction(() => document.querySelector("#centre .glyphe") && document.querySelector("#centre .glyphe").textContent === "🐕");
+  assert.deepEqual(erreurs, []);
+  await contexte.close();
+  fs.rmSync(dossier, { recursive: true, force: true });
+});
+
+test("revue des images : écarter, reprendre, télécharger images.js et rejets.json", async () => {
+  const dossier = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "revue-"));
+  fs.mkdirSync(path.join(dossier, "img", "chien"), { recursive: true });
+  const fichiers = ["01", "02", "03-t1"].map((n) => "img/chien/" + n + ".svg");
+  for (const f of fichiers) fs.writeFileSync(path.join(dossier, f), '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><circle cx="5" cy="5" r="4"/></svg>');
+  fs.writeFileSync(path.join(dossier, "img", "candidats.js"), "var CANDIDATS = " + JSON.stringify({ chien: fichiers }) + ";");
+  fs.writeFileSync(path.join(dossier, "img", "images.js"), "var IMAGES = {};");
+  fs.copyFileSync(path.join(path.dirname(CHEMIN_HTML), "revue.html"), path.join(dossier, "revue.html"));
+
+  const contexte = await navigateur.newContext({ acceptDownloads: true });
+  const page = await contexte.newPage();
+  const erreurs = [];
+  page.on("pageerror", (e) => erreurs.push(String(e)));
+  await page.goto("file://" + path.join(dossier, "revue.html"));
+  assert.match(await page.textContent("#compte"), /3 gardées sur 3/);
+  await page.click("[data-fichier='img/chien/02.svg']");
+  await page.click("[data-fichier='img/chien/01.svg']");
+  await page.click("[data-fichier='img/chien/01.svg']");
+  assert.match(await page.textContent("#compte"), /2 gardées sur 3/);
+  assert.equal(await page.getAttribute("[data-fichier='img/chien/02.svg']", "aria-pressed"), "true");
+
+  const lire = async (bouton) => {
+    const [t] = await Promise.all([page.waitForEvent("download"), page.click(bouton)]);
+    return [t.suggestedFilename(), fs.readFileSync(await t.path(), "utf8")];
+  };
+  const [nomImages, images] = await lire("#exporter");
+  assert.equal(nomImages, "images.js");
+  const IMAGES = new Function(images + "; return IMAGES;")();
+  assert.deepEqual(IMAGES, { chien: ["img/chien/01.svg", "img/chien/03-t1.svg"] });
+  const [nomRejets, rejets] = await lire("#rejets");
+  assert.equal(nomRejets, "rejets.json");
+  assert.deepEqual(JSON.parse(rejets), ["img/chien/02.svg"]);
+
+  // Le tri est retenu au rechargement.
+  await page.reload();
+  assert.match(await page.textContent("#compte"), /2 gardées sur 3/);
+  assert.deepEqual(erreurs, []);
   await contexte.close();
   fs.rmSync(dossier, { recursive: true, force: true });
 });

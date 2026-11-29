@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Revue des images</title>
+<style>
+/* Une page pour le parent, pas pour l'enfant : trier les images générées
+   (outils/images/generer.py) avant qu'elles n'arrivent sur le plateau. */
+:root {
+  --papier: #f6f1e7;
+  --encre: #111;
+  --discret: #5c5c5c;
+  --trait: #d9d9d9;
+  --rejet: #b3261e;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--papier); color: var(--encre); font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 1100px; margin: 0 auto; padding: 16px 16px 80px; }
+h1 { font-size: 22px; margin: 0 0 4px; }
+p { margin: 6px 0; }
+.discret { color: var(--discret); font-size: 14px; }
+.barre {
+  position: sticky; top: 0; z-index: 2;
+  display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center;
+  padding: 10px 0; margin-bottom: 8px;
+  background: var(--papier); border-bottom: 2px solid var(--trait);
+}
+.barre label { display: flex; align-items: center; gap: 6px; font-size: 15px; }
+.barre .compte { font-weight: 600; margin-right: auto; }
+button {
+  font: inherit; font-weight: 600; min-height: 40px; padding: 0 14px;
+  border: 2px solid var(--encre); border-radius: 8px; background: #fff; color: var(--encre); cursor: pointer;
+}
+button.principal { background: var(--encre); color: #fff; }
+section.notion { margin: 18px 0; }
+section.notion h2 { display: flex; align-items: baseline; gap: 10px; font-size: 18px; margin: 0 0 6px; }
+section.notion h2 small { font-weight: 400; color: var(--discret); font-size: 14px; }
+section.notion h2 small.alerte { color: var(--rejet); font-weight: 600; }
+.grille { display: flex; flex-wrap: wrap; gap: 10px; }
+/* Taille d'un cercle du plateau sur la tablette : c'est là que tout doit se lire. */
+.vignette {
+  position: relative; width: 150px; height: 150px; padding: 0;
+  border: 2px solid var(--trait); border-radius: 12px; background: var(--papier); overflow: hidden;
+}
+body.grand .vignette { width: 300px; height: 300px; }
+.vignette img { width: 100%; height: 100%; object-fit: contain; display: block; }
+body.eink .vignette { background: #fff; }
+body.eink .vignette img { filter: saturate(.6) contrast(1.1); }
+.vignette .nom { position: absolute; left: 4px; bottom: 2px; font-size: 11px; font-weight: 400; color: var(--discret); }
+.vignette[aria-pressed="true"] { border-color: var(--rejet); }
+.vignette[aria-pressed="true"] img { opacity: .2; }
+.vignette[aria-pressed="true"]::after {
+  content: "✕"; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  font-size: 64px; color: var(--rejet);
+}
+.vide { padding: 24px; border: 2px dashed var(--trait); border-radius: 12px; }
+code { background: #ece6da; padding: 0 4px; border-radius: 3px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Revue des images de Mot à Mot</h1>
+  <p class="discret">Toucher une image pour l'écarter (ou la reprendre). Le test du cahier des charges :
+    montrée à quelqu'un qui ne sait pas ce qu'elle représente, s'il hésite, l'écarter. Le tri est
+    retenu dans ce navigateur. Ensuite : <b>Télécharger images.js</b>, à mettre dans
+    <code>mot-a-mot/img/</code> à la place de l'ancien ; et <b>Télécharger rejets.json</b>, pour
+    refaire les images écartées : <code>python outils/images/generer.py --rejets rejets.json</code>.</p>
+  <div class="barre">
+    <span class="compte" id="compte"></span>
+    <label><input type="checkbox" id="eink"> Aperçu e-ink</label>
+    <label><input type="checkbox" id="grand"> Grand</label>
+    <label><input type="checkbox" id="incompletes"> Moins de 10 gardées</label>
+    <button type="button" id="rejets">Télécharger rejets.json</button>
+    <button type="button" class="principal" id="exporter">Télécharger images.js</button>
+  </div>
+  <div id="liste"></div>
+</main>
+<!-- Les candidates (generer.py) et le tri déjà en place (images.js). -->
+<script src="img/candidats.js"></script>
+<script src="img/images.js"></script>
+<script>
+(function () {
+  "use strict";
+  const CLE = "motamot.revue.rejets";
+  const candidats = (typeof CANDIDATS === "object" && CANDIDATS) || {};
+  const gardees = (typeof IMAGES === "object" && IMAGES) || {};
+  const liste = document.getElementById("liste");
+
+  // Écartées : ce que ce navigateur a retenu, sinon ce qu'images.js laisse
+  // de côté parmi les candidates (une notion absente d'images.js : tout gardé).
+  let rejets = null;
+  try { rejets = new Set(JSON.parse(localStorage.getItem(CLE))); } catch (_) {}
+  if (!rejets || !rejets.size) {
+    rejets = new Set();
+    for (const [notion, fichiers] of Object.entries(candidats)) {
+      if (!Array.isArray(gardees[notion]) || !gardees[notion].length) continue;
+      for (const f of fichiers) if (!gardees[notion].includes(f)) rejets.add(f);
+    }
+  }
+  function retenir() { try { localStorage.setItem(CLE, JSON.stringify([...rejets])); } catch (_) {} }
+
+  function gardeesDe(notion) { return candidats[notion].filter((f) => !rejets.has(f)); }
+
+  function compter() {
+    let total = 0, gardes = 0;
+    for (const notion of Object.keys(candidats)) { total += candidats[notion].length; gardes += gardeesDe(notion).length; }
+    document.getElementById("compte").textContent = gardes + " gardées sur " + total + " images, "
+      + Object.keys(candidats).length + " notions";
+  }
+
+  function rendre() {
+    liste.textContent = "";
+    const notions = Object.keys(candidats);
+    if (!notions.length) {
+      liste.innerHTML = '<p class="vide">Aucune image générée pour l\'instant : lancer '
+        + '<code>python outils/images/generer.py</code> (voir <code>outils/images/README.md</code>).</p>';
+      compter();
+      return;
+    }
+    const seulementIncompletes = document.getElementById("incompletes").checked;
+    for (const notion of notions) {
+      const n = gardeesDe(notion).length;
+      if (seulementIncompletes && n >= 10) continue;
+      const section = document.createElement("section");
+      section.className = "notion";
+      section.dataset.notion = notion;
+      const titre = document.createElement("h2");
+      const info = document.createElement("small");
+      info.textContent = n + " / " + candidats[notion].length + " gardées";
+      if (n === 0) { info.className = "alerte"; info.textContent += " : l'emoji restera"; }
+      titre.append(notion, info);
+      const grille = document.createElement("div");
+      grille.className = "grille";
+      for (const f of candidats[notion]) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "vignette";
+        b.dataset.fichier = f;
+        b.setAttribute("aria-pressed", String(rejets.has(f)));
+        b.title = rejets.has(f) ? "Écartée : toucher pour la reprendre" : "Toucher pour l'écarter";
+        const img = document.createElement("img");
+        img.src = f;
+        img.alt = notion;
+        img.loading = "lazy";
+        const nom = document.createElement("span");
+        nom.className = "nom";
+        nom.textContent = f.split("/").pop();
+        b.append(img, nom);
+        b.addEventListener("click", function () {
+          if (rejets.has(f)) rejets.delete(f); else rejets.add(f);
+          retenir();
+          const y = window.scrollY;
+          rendre();
+          window.scrollTo(0, y);
+        });
+        grille.append(b);
+      }
+      section.append(titre, grille);
+      liste.append(section);
+    }
+    compter();
+  }
+
+  function telecharger(nom, texte, type) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([texte], { type }));
+    a.download = nom;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 60000);
+  }
+
+  document.getElementById("exporter").addEventListener("click", function () {
+    const sortie = {};
+    for (const notion of Object.keys(candidats)) {
+      const g = gardeesDe(notion);
+      if (g.length) sortie[notion] = g;
+    }
+    telecharger("images.js",
+      "// Produit par mot-a-mot/revue.html le " + new Date().toLocaleDateString("fr-FR") + " : les images gardées,\n"
+      + "// plusieurs par notion. Une notion absente garde son emoji.\n"
+      + "var IMAGES = " + JSON.stringify(sortie, null, 1) + ";\n", "text/javascript");
+  });
+  document.getElementById("rejets").addEventListener("click", function () {
+    const present = new Set(Object.values(candidats).flat());
+    telecharger("rejets.json", JSON.stringify([...rejets].filter((f) => present.has(f)), null, 1) + "\n", "application/json");
+  });
+  document.getElementById("eink").addEventListener("change", function (e) { document.body.classList.toggle("eink", e.target.checked); });
+  document.getElementById("grand").addEventListener("change", function (e) { document.body.classList.toggle("grand", e.target.checked); });
+  document.getElementById("incompletes").addEventListener("change", rendre);
+
+  window.revue = { get rejets() { return [...rejets]; } };
+  rendre();
+})();
+</script>
+</body>
+</html>

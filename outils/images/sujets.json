@@ -1,0 +1,1730 @@
+{
+ "chien": {
+  "sujet": "a dog",
+  "vue": "side view",
+  "variantes": [
+   "a brown dog",
+   "a small white puppy",
+   "a black labrador",
+   "a spotted dalmatian",
+   "a golden retriever",
+   "a grey poodle with curly fur",
+   "a dachshund",
+   "a beige pug",
+   "a black and white border collie",
+   "a brown and white beagle"
+  ]
+ },
+ "chat": {
+  "sujet": "a cat",
+  "vue": "side view, sitting",
+  "variantes": [
+   "a grey cat",
+   "an orange tabby cat",
+   "a black cat",
+   "a white kitten",
+   "a calico cat",
+   "a siamese cat",
+   "a fluffy grey long-haired cat",
+   "a black and white cat",
+   "a ginger kitten",
+   "a striped brown tabby cat"
+  ]
+ },
+ "vache": {
+  "sujet": "a cow",
+  "vue": "side view",
+  "variantes": [
+   "a black and white dairy cow",
+   "a brown cow",
+   "a cow with a bell on its collar",
+   "a small calf",
+   "a red and white cow",
+   "a highland cow with long hair and horns",
+   "a beige cow",
+   "a black cow",
+   "a cow with big spots",
+   "a cow with a pink nose"
+  ]
+ },
+ "cochon": {
+  "sujet": "a pig",
+  "vue": "side view",
+  "variantes": [
+   "a pink pig",
+   "a small piglet",
+   "a pig with a curly tail",
+   "a spotted pig",
+   "a black pig",
+   "a muddy pink pig",
+   "a round pig",
+   "a pig with floppy ears",
+   "a pink and black pig",
+   "a happy piglet"
+  ]
+ },
+ "mouton": {
+  "sujet": "a sheep",
+  "vue": "side view",
+  "variantes": [
+   "a fluffy white sheep",
+   "a small lamb",
+   "a sheep with a black face",
+   "a woolly beige sheep",
+   "a sheep with curly horns",
+   "a black sheep",
+   "a lamb with a bell",
+   "a round fluffy sheep",
+   "a grey sheep",
+   "a white sheep with black legs"
+  ]
+ },
+ "coq": {
+  "sujet": "a rooster",
+  "vue": "side view",
+  "variantes": [
+   "a red and orange rooster",
+   "a white rooster with a red comb",
+   "a black rooster with green tail feathers",
+   "a brown rooster",
+   "a rooster with a big tail",
+   "a golden rooster",
+   "a speckled rooster",
+   "a rooster standing tall",
+   "a red rooster",
+   "a colorful rooster"
+  ]
+ },
+ "poule": {
+  "sujet": "a hen",
+  "vue": "side view",
+  "variantes": [
+   "a brown hen",
+   "a white hen",
+   "a speckled hen",
+   "a black hen",
+   "a red hen",
+   "a hen with a red comb",
+   "a fluffy hen",
+   "a golden hen",
+   "a grey hen",
+   "a small hen"
+  ]
+ },
+ "poussin": {
+  "sujet": "a chick",
+  "vue": "side view",
+  "variantes": [
+   "a yellow chick",
+   "a fluffy baby chick",
+   "a chick standing",
+   "a small chick with orange feet",
+   "a pale yellow chick",
+   "a chick with an orange beak",
+   "a round chick",
+   "a chick with tiny wings open",
+   "a sleepy chick",
+   "a bright yellow chick"
+  ]
+ },
+ "cheval": {
+  "sujet": "a horse",
+  "vue": "side view",
+  "variantes": [
+   "a brown horse",
+   "a white horse",
+   "a black horse",
+   "a pony",
+   "a spotted horse",
+   "a horse with a long blond mane",
+   "a grey horse",
+   "a small foal",
+   "a chestnut horse with a white blaze",
+   "a horse standing"
+  ]
+ },
+ "lapin": {
+  "sujet": "a rabbit",
+  "vue": "side view, sitting",
+  "variantes": [
+   "a white rabbit",
+   "a grey rabbit",
+   "a brown bunny",
+   "a rabbit with floppy ears",
+   "a black and white rabbit",
+   "a small baby bunny",
+   "a beige rabbit",
+   "a fluffy rabbit",
+   "a rabbit with long upright ears",
+   "a spotted rabbit"
+  ]
+ },
+ "souris": {
+  "sujet": "a mouse",
+  "vue": "side view",
+  "variantes": [
+   "a grey mouse",
+   "a white mouse",
+   "a brown mouse",
+   "a small mouse with big ears",
+   "a mouse with a long tail",
+   "a beige mouse",
+   "a round mouse",
+   "a mouse sitting up",
+   "a tiny mouse",
+   "a light grey mouse"
+  ]
+ },
+ "oiseau": {
+  "sujet": "a small bird",
+  "vue": "side view, perched",
+  "variantes": [
+   "a blue bird",
+   "a robin with a red chest",
+   "a yellow canary",
+   "a sparrow",
+   "a blue tit",
+   "a red cardinal",
+   "a green parakeet",
+   "a small brown bird",
+   "a goldfinch",
+   "a little grey bird"
+  ]
+ },
+ "canard": {
+  "sujet": "a duck",
+  "vue": "side view",
+  "variantes": [
+   "a yellow duckling",
+   "a mallard duck with a green head",
+   "a white duck",
+   "a brown duck",
+   "a duck swimming",
+   "a small fluffy duckling",
+   "a duck with an orange beak",
+   "a black and white duck",
+   "a grey duck",
+   "a duck standing"
+  ]
+ },
+ "poisson": {
+  "sujet": "a fish",
+  "vue": "side view",
+  "variantes": [
+   "an orange goldfish",
+   "a blue fish",
+   "a striped clownfish",
+   "a yellow fish",
+   "a red fish",
+   "a green fish",
+   "a round pufferfish",
+   "a silver fish",
+   "a purple fish",
+   "a fish with big fins"
+  ]
+ },
+ "tortue": {
+  "sujet": "a turtle",
+  "vue": "side view",
+  "variantes": [
+   "a green turtle",
+   "a brown tortoise",
+   "a sea turtle",
+   "a small turtle",
+   "a tortoise with a patterned shell",
+   "a yellow and green turtle",
+   "a turtle walking",
+   "a big tortoise",
+   "a turtle with a round shell",
+   "a baby turtle"
+  ]
+ },
+ "grenouille": {
+  "sujet": "a frog",
+  "vue": "side view, sitting",
+  "variantes": [
+   "a green frog",
+   "a small tree frog",
+   "a frog with big eyes",
+   "a brown frog",
+   "a bright green frog with spots",
+   "a frog sitting",
+   "a frog jumping",
+   "a red-eyed tree frog",
+   "a toad",
+   "a light green frog"
+  ]
+ },
+ "abeille": {
+  "sujet": "a bee",
+  "vue": "side view",
+  "variantes": [
+   "a honeybee",
+   "a round bumblebee",
+   "a bee with wings open",
+   "a yellow and black striped bee",
+   "a fuzzy bee",
+   "a small bee",
+   "a big bumblebee",
+   "a bee flying",
+   "a bee with clear wings",
+   "a cute fat bee"
+  ]
+ },
+ "papillon": {
+  "sujet": "a butterfly",
+  "vue": "top view, wings open",
+  "variantes": [
+   "a blue butterfly",
+   "an orange monarch butterfly",
+   "a yellow butterfly",
+   "a white butterfly",
+   "a red butterfly",
+   "a purple butterfly",
+   "a butterfly with spotted wings",
+   "a green butterfly",
+   "a pink butterfly",
+   "a black and yellow swallowtail butterfly"
+  ]
+ },
+ "escargot": {
+  "sujet": "a snail",
+  "vue": "side view",
+  "variantes": [
+   "a snail with a brown shell",
+   "a snail with a yellow shell",
+   "a snail with a striped shell",
+   "a small snail",
+   "a snail with long antennae",
+   "a snail with an orange shell",
+   "a snail with a spiral shell",
+   "a green snail",
+   "a big snail",
+   "a snail crawling"
+  ]
+ },
+ "elephant": {
+  "sujet": "an elephant",
+  "vue": "side view",
+  "variantes": [
+   "a grey elephant",
+   "a baby elephant",
+   "an elephant with big ears",
+   "an elephant with tusks",
+   "an elephant raising its trunk",
+   "a small elephant",
+   "a big African elephant",
+   "an Asian elephant",
+   "a light grey elephant",
+   "an elephant standing"
+  ]
+ },
+ "girafe": {
+  "sujet": "a giraffe",
+  "vue": "side view",
+  "variantes": [
+   "a giraffe",
+   "a baby giraffe",
+   "a tall giraffe",
+   "a giraffe with brown patches",
+   "a giraffe with small horns",
+   "a giraffe with a long neck",
+   "a small giraffe",
+   "a giraffe with orange patches",
+   "a giraffe standing",
+   "a giraffe looking forward"
+  ]
+ },
+ "lion": {
+  "sujet": "a lion",
+  "vue": "side view",
+  "variantes": [
+   "a lion with a big mane",
+   "a lioness",
+   "a lion cub",
+   "a lion sitting",
+   "a lion with a brown mane",
+   "a golden lion",
+   "a lion walking",
+   "a young lion",
+   "a lion with an orange mane",
+   "a resting lion"
+  ]
+ },
+ "tigre": {
+  "sujet": "a tiger",
+  "vue": "side view",
+  "variantes": [
+   "an orange tiger",
+   "a white tiger",
+   "a tiger cub",
+   "a tiger walking",
+   "a tiger sitting",
+   "a big striped tiger",
+   "a young tiger",
+   "a tiger with bold black stripes",
+   "a sleeping tiger",
+   "a tiger standing"
+  ]
+ },
+ "singe": {
+  "sujet": "a monkey",
+  "vue": "side view",
+  "variantes": [
+   "a brown monkey",
+   "a small monkey",
+   "a monkey with a long tail",
+   "a baby monkey",
+   "a chimpanzee",
+   "a monkey with a curly tail",
+   "a monkey sitting",
+   "a capuchin monkey",
+   "a light brown monkey",
+   "a monkey hanging by its tail"
+  ]
+ },
+ "ours": {
+  "sujet": "a bear",
+  "vue": "side view",
+  "variantes": [
+   "a brown bear",
+   "a polar bear",
+   "a black bear",
+   "a bear cub",
+   "a bear standing on four legs",
+   "a big brown bear",
+   "a small bear",
+   "a bear sitting",
+   "a grizzly bear",
+   "a honey-colored bear"
+  ]
+ },
+ "panda": {
+  "sujet": "a panda",
+  "vue": "side view",
+  "variantes": [
+   "a giant panda",
+   "a baby panda",
+   "a panda sitting",
+   "a panda with black eye patches",
+   "a panda walking",
+   "a round panda",
+   "a small panda cub",
+   "a panda lying down",
+   "a fluffy panda",
+   "a panda standing"
+  ]
+ },
+ "zebre": {
+  "sujet": "a zebra",
+  "vue": "side view",
+  "variantes": [
+   "a zebra",
+   "a baby zebra",
+   "a zebra walking",
+   "a zebra standing",
+   "a zebra with bold stripes",
+   "a small zebra",
+   "a zebra with a black mane",
+   "a young zebra",
+   "a big zebra",
+   "a zebra looking forward"
+  ]
+ },
+ "dauphin": {
+  "sujet": "a dolphin",
+  "vue": "side view",
+  "variantes": [
+   "a grey dolphin",
+   "a blue dolphin",
+   "a dolphin jumping",
+   "a baby dolphin",
+   "a smiling dolphin",
+   "a dolphin swimming",
+   "a light grey dolphin",
+   "a big dolphin",
+   "a small dolphin",
+   "a dark grey dolphin"
+  ]
+ },
+ "pieuvre": {
+  "sujet": "an octopus",
+  "vue": "front view",
+  "variantes": [
+   "a red octopus",
+   "a purple octopus",
+   "an orange octopus",
+   "a pink octopus",
+   "a small octopus",
+   "a blue octopus",
+   "an octopus with curly tentacles",
+   "a big octopus",
+   "a baby octopus",
+   "a spotted octopus"
+  ]
+ },
+ "crabe": {
+  "sujet": "a crab",
+  "vue": "front view",
+  "variantes": [
+   "a red crab",
+   "an orange crab",
+   "a small crab",
+   "a crab with big claws",
+   "a blue crab",
+   "a beach crab",
+   "a crab walking sideways",
+   "a big crab",
+   "a brown crab",
+   "a crab with small claws"
+  ]
+ },
+ "pingouin": {
+  "sujet": "a penguin",
+  "vue": "side view, standing",
+  "variantes": [
+   "a black and white penguin",
+   "a baby penguin",
+   "an emperor penguin",
+   "a small penguin",
+   "a fluffy grey penguin chick",
+   "a penguin walking",
+   "a penguin with a yellow neck",
+   "a king penguin",
+   "a round penguin",
+   "a penguin with flippers open"
+  ]
+ },
+ "pomme": {
+  "sujet": "an apple",
+  "vue": "front view",
+  "variantes": [
+   "a red apple",
+   "a green apple",
+   "a yellow apple",
+   "an apple with a leaf",
+   "a red and yellow apple",
+   "a small red apple",
+   "an apple cut in half",
+   "a shiny red apple",
+   "a pale green apple",
+   "a big red apple"
+  ]
+ },
+ "banane": {
+  "sujet": "a banana",
+  "vue": "front view",
+  "variantes": [
+   "a yellow banana",
+   "a bunch of bananas",
+   "a green banana",
+   "a half-peeled banana",
+   "a ripe banana with brown spots",
+   "a small banana",
+   "a long banana",
+   "two bananas",
+   "a peeled banana",
+   "a curved yellow banana"
+  ]
+ },
+ "orange": {
+  "sujet": "an orange",
+  "vue": "front view",
+  "variantes": [
+   "an orange",
+   "an orange with a leaf",
+   "an orange cut in half",
+   "a small mandarin",
+   "an orange slice",
+   "two oranges",
+   "a peeled orange",
+   "a big orange",
+   "a clementine with leaves",
+   "a round orange"
+  ]
+ },
+ "fraise": {
+  "sujet": "a strawberry",
+  "vue": "front view",
+  "variantes": [
+   "a red strawberry",
+   "a big strawberry",
+   "a small strawberry",
+   "a strawberry cut in half",
+   "three strawberries",
+   "a strawberry with green leaves",
+   "a shiny strawberry",
+   "a pointy strawberry",
+   "a wild strawberry",
+   "a ripe strawberry"
+  ]
+ },
+ "raisin": {
+  "sujet": "a bunch of grapes",
+  "vue": "front view",
+  "variantes": [
+   "a bunch of purple grapes",
+   "a bunch of green grapes",
+   "a bunch of red grapes",
+   "a small bunch of grapes",
+   "a bunch of grapes with a leaf",
+   "a big bunch of grapes",
+   "a bunch of dark blue grapes",
+   "a few grapes",
+   "a bunch of yellow-green grapes",
+   "a bunch of black grapes"
+  ]
+ },
+ "poire": {
+  "sujet": "a pear",
+  "vue": "front view",
+  "variantes": [
+   "a green pear",
+   "a yellow pear",
+   "a brown pear",
+   "a pear with a leaf",
+   "a pear cut in half",
+   "a red pear",
+   "a small pear",
+   "a big pear",
+   "a pear with a long stem",
+   "a yellow-green pear"
+  ]
+ },
+ "cerise": {
+  "sujet": "cherries",
+  "vue": "front view",
+  "variantes": [
+   "two red cherries",
+   "one cherry",
+   "a pair of dark red cherries",
+   "cherries with a leaf",
+   "a bunch of cherries",
+   "a big cherry",
+   "yellow-red cherries",
+   "three cherries",
+   "cherries on a stem",
+   "shiny cherries"
+  ]
+ },
+ "citron": {
+  "sujet": "a lemon",
+  "vue": "front view",
+  "variantes": [
+   "a yellow lemon",
+   "a lemon with a leaf",
+   "a lemon cut in half",
+   "a lemon slice",
+   "a green lime",
+   "two lemons",
+   "a small lemon",
+   "a big lemon",
+   "a round lemon",
+   "a lemon wedge"
+  ]
+ },
+ "pasteque": {
+  "sujet": "a watermelon",
+  "vue": "front view",
+  "variantes": [
+   "a whole watermelon",
+   "a watermelon slice",
+   "a watermelon cut in half",
+   "a small round watermelon",
+   "a striped watermelon",
+   "a triangle slice of watermelon",
+   "a yellow watermelon slice",
+   "a big watermelon",
+   "two watermelon slices",
+   "a watermelon wedge"
+  ]
+ },
+ "peche": {
+  "sujet": "a peach",
+  "vue": "front view",
+  "variantes": [
+   "a peach",
+   "a peach with a leaf",
+   "a peach cut in half",
+   "a pink peach",
+   "a yellow peach",
+   "two peaches",
+   "a small peach",
+   "a big peach",
+   "a flat peach",
+   "a nectarine"
+  ]
+ },
+ "kiwi": {
+  "sujet": "a kiwi fruit",
+  "vue": "front view",
+  "variantes": [
+   "a kiwi cut in half",
+   "a whole brown kiwi",
+   "a kiwi slice",
+   "two kiwi halves",
+   "a golden kiwi cut in half",
+   "a small kiwi",
+   "a kiwi with its slice",
+   "a big kiwi",
+   "a peeled kiwi",
+   "three kiwi slices"
+  ]
+ },
+ "ananas": {
+  "sujet": "a pineapple",
+  "vue": "front view",
+  "variantes": [
+   "a pineapple",
+   "a small pineapple",
+   "a pineapple slice",
+   "a big pineapple",
+   "a pineapple with long leaves",
+   "a pineapple ring",
+   "a golden pineapple",
+   "a pineapple cut in half",
+   "a round pineapple",
+   "a pineapple wedge"
+  ]
+ },
+ "carotte": {
+  "sujet": "a carrot",
+  "vue": "front view",
+  "variantes": [
+   "an orange carrot",
+   "a carrot with green leaves",
+   "a small carrot",
+   "a big carrot",
+   "two carrots",
+   "a purple carrot",
+   "a yellow carrot",
+   "a long carrot",
+   "a bunch of carrots",
+   "a carrot cut in rounds"
+  ]
+ },
+ "tomate": {
+  "sujet": "a tomato",
+  "vue": "front view",
+  "variantes": [
+   "a red tomato",
+   "a tomato with a green stem",
+   "cherry tomatoes",
+   "a tomato cut in half",
+   "a yellow tomato",
+   "a big tomato",
+   "a small tomato",
+   "two tomatoes",
+   "an orange tomato",
+   "a round tomato"
+  ]
+ },
+ "patate": {
+  "sujet": "a potato",
+  "vue": "front view",
+  "variantes": [
+   "a brown potato",
+   "a small potato",
+   "a big potato",
+   "two potatoes",
+   "a red potato",
+   "a potato cut in half",
+   "a yellow potato",
+   "a round potato",
+   "a long potato",
+   "a baked potato"
+  ]
+ },
+ "concombre": {
+  "sujet": "a cucumber",
+  "vue": "side view",
+  "variantes": [
+   "a green cucumber",
+   "a cucumber slice",
+   "a cucumber cut in half",
+   "a small cucumber",
+   "a long cucumber",
+   "two cucumbers",
+   "cucumber rounds",
+   "a dark green cucumber",
+   "a striped cucumber",
+   "a pickle"
+  ]
+ },
+ "salade": {
+  "sujet": "a lettuce",
+  "vue": "front view",
+  "variantes": [
+   "a green lettuce",
+   "a round lettuce head",
+   "a curly lettuce",
+   "a lettuce leaf",
+   "a red lettuce",
+   "a light green lettuce",
+   "a romaine lettuce",
+   "a small lettuce",
+   "a big lettuce",
+   "a bunch of lettuce leaves"
+  ]
+ },
+ "mais": {
+  "sujet": "an ear of corn",
+  "vue": "front view",
+  "variantes": [
+   "a yellow corn cob",
+   "a corn cob with green leaves",
+   "a peeled corn cob",
+   "two corn cobs",
+   "a corn cob with husk open",
+   "a golden corn cob",
+   "a small corn cob",
+   "a big corn cob",
+   "a white corn cob",
+   "a grilled corn cob"
+  ]
+ },
+ "brocoli": {
+  "sujet": "broccoli",
+  "vue": "front view",
+  "variantes": [
+   "a green broccoli",
+   "a broccoli floret",
+   "a big broccoli",
+   "a small broccoli",
+   "two broccoli florets",
+   "a dark green broccoli",
+   "a cauliflower-shaped broccoli",
+   "a broccoli with a long stem",
+   "a round broccoli",
+   "a broccoli head"
+  ]
+ },
+ "oignon": {
+  "sujet": "an onion",
+  "vue": "front view",
+  "variantes": [
+   "a yellow onion",
+   "a red onion",
+   "a white onion",
+   "an onion cut in half",
+   "a small onion",
+   "a big onion",
+   "two onions",
+   "a spring onion",
+   "a shallot",
+   "a round brown onion"
+  ]
+ },
+ "aubergine": {
+  "sujet": "an eggplant",
+  "vue": "side view",
+  "variantes": [
+   "a purple eggplant",
+   "a small eggplant",
+   "a long eggplant",
+   "a round eggplant",
+   "two eggplants",
+   "a dark purple eggplant",
+   "a white eggplant",
+   "a striped eggplant",
+   "an eggplant cut in half",
+   "a big eggplant"
+  ]
+ },
+ "poivron": {
+  "sujet": "a bell pepper",
+  "vue": "front view",
+  "variantes": [
+   "a green bell pepper",
+   "a red bell pepper",
+   "a yellow bell pepper",
+   "an orange bell pepper",
+   "a bell pepper cut in half",
+   "two bell peppers",
+   "a small bell pepper",
+   "a big bell pepper",
+   "a dark green bell pepper",
+   "a shiny red bell pepper"
+  ]
+ },
+ "citrouille": {
+  "sujet": "a pumpkin",
+  "vue": "front view",
+  "variantes": [
+   "an orange pumpkin",
+   "a small pumpkin",
+   "a big pumpkin",
+   "a round pumpkin",
+   "a white pumpkin",
+   "a green pumpkin",
+   "two pumpkins",
+   "a tall pumpkin",
+   "a flat pumpkin",
+   "a yellow pumpkin"
+  ]
+ },
+ "champignon": {
+  "sujet": "a mushroom",
+  "vue": "side view",
+  "variantes": [
+   "a red mushroom with white spots",
+   "a brown mushroom",
+   "a white button mushroom",
+   "a small mushroom",
+   "a big mushroom",
+   "two mushrooms",
+   "a mushroom with a round cap",
+   "a mushroom with a flat cap",
+   "a yellow mushroom",
+   "a mushroom cut in half"
+  ]
+ },
+ "chaise": {
+  "sujet": "a chair",
+  "vue": "side view",
+  "variantes": [
+   "a wooden chair",
+   "a red chair",
+   "a blue chair",
+   "a small child chair",
+   "a high chair for a baby",
+   "a white chair",
+   "a green chair",
+   "a yellow chair",
+   "a rocking chair",
+   "a kitchen chair"
+  ]
+ },
+ "lit": {
+  "sujet": "a bed",
+  "vue": "side view",
+  "variantes": [
+   "a bed with a blue blanket",
+   "a small child bed",
+   "a bed with a pillow",
+   "a wooden bed",
+   "a crib",
+   "a bed with a red blanket",
+   "a bed with a striped blanket",
+   "a bunk bed",
+   "a bed with a yellow blanket",
+   "a big bed"
+  ]
+ },
+ "voiture": {
+  "sujet": "a car",
+  "vue": "side view",
+  "variantes": [
+   "a red car",
+   "a blue car",
+   "a yellow car",
+   "a green car",
+   "a small white car",
+   "a police car",
+   "a taxi",
+   "a race car",
+   "a black car",
+   "an orange car"
+  ]
+ },
+ "bus": {
+  "sujet": "a bus",
+  "vue": "side view",
+  "variantes": [
+   "a yellow school bus",
+   "a red bus",
+   "a blue bus",
+   "a green bus",
+   "a double-decker bus",
+   "a white bus",
+   "a small bus",
+   "a long bus",
+   "an orange bus",
+   "a city bus"
+  ]
+ },
+ "velo": {
+  "sujet": "a bicycle",
+  "vue": "side view",
+  "variantes": [
+   "a red bicycle",
+   "a blue bicycle",
+   "a child's bicycle",
+   "a green bicycle",
+   "a bicycle with a basket",
+   "a yellow bicycle",
+   "a balance bike",
+   "a tricycle",
+   "a black bicycle",
+   "a pink bicycle"
+  ]
+ },
+ "train": {
+  "sujet": "a train",
+  "vue": "side view",
+  "variantes": [
+   "a red steam locomotive",
+   "a blue train engine",
+   "a green toy train",
+   "a yellow train",
+   "a train with two wagons",
+   "a high-speed train",
+   "a small train",
+   "a black steam engine",
+   "an orange train",
+   "a passenger train"
+  ]
+ },
+ "avion": {
+  "sujet": "an airplane",
+  "vue": "side view",
+  "variantes": [
+   "a white airplane",
+   "a red airplane",
+   "a blue airplane",
+   "a small propeller plane",
+   "a big passenger plane",
+   "a yellow airplane",
+   "a toy airplane",
+   "a green airplane",
+   "an orange airplane",
+   "a seaplane"
+  ]
+ },
+ "bateau": {
+  "sujet": "a boat",
+  "vue": "side view",
+  "variantes": [
+   "a sailboat",
+   "a red motorboat",
+   "a small rowing boat",
+   "a fishing boat",
+   "a blue boat",
+   "a yellow boat",
+   "a paper boat",
+   "a sailboat with a white sail",
+   "a green boat",
+   "a big ship"
+  ]
+ },
+ "tracteur": {
+  "sujet": "a tractor",
+  "vue": "side view",
+  "variantes": [
+   "a red tractor",
+   "a green tractor",
+   "a yellow tractor",
+   "a blue tractor",
+   "a small tractor",
+   "a big tractor",
+   "a tractor with big wheels",
+   "an orange tractor",
+   "a toy tractor",
+   "a farm tractor"
+  ]
+ },
+ "ballon": {
+  "sujet": "a ball",
+  "vue": "front view",
+  "variantes": [
+   "a soccer ball",
+   "a red ball",
+   "a blue ball",
+   "a striped beach ball",
+   "a yellow ball",
+   "a basketball",
+   "a green ball",
+   "a tennis ball",
+   "a rugby ball",
+   "a ball with stars"
+  ]
+ },
+ "peluche": {
+  "sujet": "a teddy bear",
+  "vue": "front view, sitting",
+  "variantes": [
+   "a brown teddy bear",
+   "a beige teddy bear",
+   "a white teddy bear",
+   "a teddy bear with a red bow",
+   "a small teddy bear",
+   "a big teddy bear",
+   "a pink teddy bear",
+   "a teddy bear with a blue scarf",
+   "a grey teddy bear",
+   "an old patched teddy bear"
+  ]
+ },
+ "baudruche": {
+  "sujet": "a balloon",
+  "vue": "front view",
+  "variantes": [
+   "a red balloon",
+   "a blue balloon",
+   "a yellow balloon",
+   "a green balloon",
+   "a pink balloon",
+   "two balloons",
+   "an orange balloon",
+   "a purple balloon",
+   "a heart-shaped balloon",
+   "a round balloon with a long string"
+  ]
+ },
+ "cuillere": {
+  "sujet": "a spoon",
+  "vue": "front view",
+  "variantes": [
+   "a metal spoon",
+   "a wooden spoon",
+   "a small baby spoon",
+   "a blue plastic spoon",
+   "a red plastic spoon",
+   "a big spoon",
+   "a teaspoon",
+   "a yellow plastic spoon",
+   "a green plastic spoon",
+   "a silver spoon"
+  ]
+ },
+ "fourchette": {
+  "sujet": "a fork",
+  "vue": "front view",
+  "variantes": [
+   "a metal fork",
+   "a small fork",
+   "a blue plastic fork",
+   "a red plastic fork",
+   "a big fork",
+   "a silver fork",
+   "a child's fork",
+   "a yellow plastic fork",
+   "a green plastic fork",
+   "a wooden fork"
+  ]
+ },
+ "couteau": {
+  "sujet": "a butter knife",
+  "vue": "side view",
+  "variantes": [
+   "a metal butter knife",
+   "a small round-tipped knife",
+   "a blue plastic knife",
+   "a red plastic knife",
+   "a silver table knife",
+   "a child's knife",
+   "a wooden butter knife",
+   "a yellow plastic knife",
+   "a green plastic knife",
+   "a table knife"
+  ]
+ },
+ "assiette": {
+  "sujet": "a plate",
+  "vue": "top view",
+  "variantes": [
+   "a white plate",
+   "a blue plate",
+   "a red plate",
+   "a yellow plate",
+   "a green plate",
+   "a plate with a pattern",
+   "a small plate",
+   "a big plate",
+   "a plate with a striped rim",
+   "an orange plate"
+  ]
+ },
+ "bol": {
+  "sujet": "a bowl",
+  "vue": "front view",
+  "variantes": [
+   "a white bowl",
+   "a blue bowl",
+   "a red bowl",
+   "a yellow bowl",
+   "a green bowl",
+   "a striped bowl",
+   "a small bowl",
+   "a big bowl",
+   "a bowl with dots",
+   "an orange bowl"
+  ]
+ },
+ "verre": {
+  "sujet": "a glass",
+  "vue": "front view",
+  "variantes": [
+   "a glass of milk",
+   "a glass of water",
+   "a glass of orange juice",
+   "an empty glass",
+   "a small glass",
+   "a tall glass",
+   "a plastic cup",
+   "a blue cup",
+   "a red cup",
+   "a short glass"
+  ]
+ },
+ "tasse": {
+  "sujet": "a cup",
+  "vue": "side view",
+  "variantes": [
+   "a white cup",
+   "a red mug",
+   "a blue mug",
+   "a small teacup",
+   "a yellow mug",
+   "a green mug",
+   "a cup of hot chocolate",
+   "a mug with dots",
+   "a small cup",
+   "a big mug"
+  ]
+ },
+ "biberon": {
+  "sujet": "a baby bottle",
+  "vue": "front view",
+  "variantes": [
+   "a baby bottle with milk",
+   "a blue baby bottle",
+   "a pink baby bottle",
+   "a small baby bottle",
+   "a big baby bottle",
+   "a baby bottle with water",
+   "a yellow baby bottle",
+   "a green baby bottle",
+   "a baby bottle with a cap",
+   "a white baby bottle"
+  ]
+ },
+ "pain": {
+  "sujet": "bread",
+  "vue": "side view",
+  "variantes": [
+   "a baguette",
+   "a loaf of bread",
+   "a slice of bread",
+   "a round bread",
+   "a croissant",
+   "a brioche",
+   "a small bread roll",
+   "two slices of bread",
+   "a long loaf",
+   "a sandwich bread"
+  ]
+ },
+ "oeuf": {
+  "sujet": "an egg",
+  "vue": "front view",
+  "variantes": [
+   "a white egg",
+   "a brown egg",
+   "a fried egg",
+   "a boiled egg cut in half",
+   "two eggs",
+   "a speckled egg",
+   "an oval egg",
+   "a small egg",
+   "a big egg",
+   "a cracked egg"
+  ]
+ },
+ "biscuit": {
+  "sujet": "a cookie",
+  "vue": "front view",
+  "variantes": [
+   "a chocolate chip cookie",
+   "a round butter biscuit",
+   "a chocolate cookie",
+   "a square biscuit",
+   "two cookies",
+   "a heart-shaped cookie",
+   "a star-shaped cookie",
+   "a cookie with a bite",
+   "a sandwich cookie",
+   "a small biscuit"
+  ]
+ },
+ "glace": {
+  "sujet": "an ice cream cone",
+  "vue": "front view",
+  "variantes": [
+   "a vanilla ice cream cone",
+   "a strawberry ice cream cone",
+   "a chocolate ice cream cone",
+   "an ice cream with two scoops",
+   "an ice lolly",
+   "an ice cream cone with sprinkles",
+   "a mint ice cream cone",
+   "an ice cream in a cup",
+   "a lemon ice cream cone",
+   "an ice cream with three scoops"
+  ]
+ },
+ "chaussure": {
+  "sujet": "a shoe",
+  "vue": "side view",
+  "variantes": [
+   "a red sneaker",
+   "a blue sneaker",
+   "a child's sandal",
+   "a brown boot",
+   "a yellow rain boot",
+   "a white sneaker",
+   "a pink shoe",
+   "a green sneaker",
+   "a slipper",
+   "a black shoe"
+  ]
+ },
+ "chaussette": {
+  "sujet": "a sock",
+  "vue": "side view",
+  "variantes": [
+   "a red sock",
+   "a blue sock",
+   "a striped sock",
+   "a yellow sock",
+   "a green sock",
+   "a sock with dots",
+   "a white sock",
+   "a pair of socks",
+   "a small baby sock",
+   "a pink sock"
+  ]
+ },
+ "chapeau": {
+  "sujet": "a hat",
+  "vue": "front view",
+  "variantes": [
+   "a black top hat",
+   "a straw sun hat",
+   "a red cap",
+   "a blue cap",
+   "a woolly winter hat",
+   "a cowboy hat",
+   "a yellow rain hat",
+   "a green bucket hat",
+   "a party hat",
+   "a pink hat with a ribbon"
+  ]
+ },
+ "manteau": {
+  "sujet": "a coat",
+  "vue": "front view",
+  "variantes": [
+   "a red coat",
+   "a blue coat",
+   "a yellow raincoat",
+   "a green coat",
+   "a brown coat",
+   "a puffy winter jacket",
+   "a pink coat",
+   "a coat with buttons",
+   "a grey coat",
+   "an orange coat"
+  ]
+ },
+ "tshirt": {
+  "sujet": "a t-shirt",
+  "vue": "front view",
+  "variantes": [
+   "a red t-shirt",
+   "a blue t-shirt",
+   "a yellow t-shirt",
+   "a green t-shirt",
+   "a striped t-shirt",
+   "a white t-shirt",
+   "a t-shirt with a star",
+   "an orange t-shirt",
+   "a pink t-shirt",
+   "a purple t-shirt"
+  ]
+ },
+ "savon": {
+  "sujet": "a bar of soap",
+  "vue": "front view",
+  "variantes": [
+   "a pink bar of soap",
+   "a blue bar of soap",
+   "a white bar of soap with bubbles",
+   "a yellow bar of soap",
+   "a green bar of soap",
+   "a soap pump bottle",
+   "a round soap",
+   "a bar of soap with rounded corners",
+   "a purple bar of soap",
+   "a bar of soap with foam"
+  ]
+ },
+ "baignoire": {
+  "sujet": "a bathtub",
+  "vue": "side view",
+  "variantes": [
+   "a white bathtub",
+   "a bathtub with bubbles",
+   "a blue bathtub",
+   "a small baby bath",
+   "a bathtub on feet",
+   "a round bathtub",
+   "a pink bathtub",
+   "a yellow baby bath",
+   "a bathtub full of water",
+   "a green bathtub"
+  ]
+ },
+ "seau": {
+  "sujet": "a bucket",
+  "vue": "front view",
+  "variantes": [
+   "a red bucket",
+   "a blue bucket",
+   "a yellow beach bucket",
+   "a green bucket",
+   "a striped bucket",
+   "an orange bucket",
+   "a metal bucket",
+   "a pink bucket",
+   "a small bucket",
+   "a bucket with a handle"
+  ]
+ },
+ "cle": {
+  "sujet": "a key",
+  "vue": "side view",
+  "variantes": [
+   "a golden key",
+   "a silver key",
+   "an old big key",
+   "a small key",
+   "a key on a ring",
+   "a red key",
+   "a blue key",
+   "two keys",
+   "a car key",
+   "a skeleton key"
+  ]
+ },
+ "lampe": {
+  "sujet": "a lamp",
+  "vue": "front view",
+  "variantes": [
+   "a light bulb",
+   "a table lamp",
+   "a yellow lamp",
+   "a blue lamp",
+   "a night light",
+   "a desk lamp",
+   "a red lamp",
+   "a flashlight",
+   "a lamp with a white shade",
+   "a green lamp"
+  ]
+ },
+ "livre": {
+  "sujet": "a book",
+  "vue": "front view",
+  "variantes": [
+   "a red book",
+   "a blue book",
+   "an open book",
+   "a yellow book",
+   "a green book",
+   "a stack of books",
+   "a children's picture book",
+   "a small book",
+   "a big book",
+   "an orange book"
+  ]
+ },
+ "cerf-volant": {
+  "sujet": "a kite",
+  "vue": "front view",
+  "variantes": [
+   "a red kite",
+   "a blue kite",
+   "a yellow kite",
+   "a rainbow kite",
+   "a diamond kite with a tail",
+   "a green kite",
+   "an orange kite",
+   "a kite with bows on its tail",
+   "a purple kite",
+   "a striped kite"
+  ]
+ },
+ "tambour": {
+  "sujet": "a drum",
+  "vue": "front view",
+  "variantes": [
+   "a red drum",
+   "a blue drum",
+   "a drum with a strap",
+   "a yellow drum",
+   "a small toy drum",
+   "a big drum",
+   "a green drum",
+   "a drum with stripes",
+   "an orange drum",
+   "a bongo drum"
+  ]
+ },
+ "guitare": {
+  "sujet": "a guitar",
+  "vue": "front view",
+  "variantes": [
+   "a brown guitar",
+   "a red guitar",
+   "a blue guitar",
+   "a small ukulele",
+   "a yellow guitar",
+   "a toy guitar",
+   "a black guitar",
+   "a green guitar",
+   "an acoustic guitar",
+   "an orange guitar"
+  ]
+ },
+ "sac": {
+  "sujet": "a backpack",
+  "vue": "front view",
+  "variantes": [
+   "a blue backpack",
+   "a red backpack",
+   "a yellow backpack",
+   "a green backpack",
+   "a small child backpack",
+   "a pink backpack",
+   "an orange backpack",
+   "a backpack with pockets",
+   "a purple backpack",
+   "a striped backpack"
+  ]
+ },
+ "parapluie": {
+  "sujet": "an umbrella",
+  "vue": "front view, open",
+  "variantes": [
+   "a red umbrella",
+   "a blue umbrella",
+   "a yellow umbrella",
+   "a green umbrella",
+   "a striped umbrella",
+   "an umbrella with dots",
+   "a rainbow umbrella",
+   "a closed umbrella",
+   "a black umbrella",
+   "a pink umbrella"
+  ]
+ },
+ "arbre": {
+  "sujet": "a tree",
+  "vue": "front view",
+  "variantes": [
+   "a green tree",
+   "an apple tree",
+   "a pine tree",
+   "an autumn tree with orange leaves",
+   "a small tree",
+   "a big tree",
+   "a palm tree",
+   "a round tree",
+   "a tree with a thick trunk",
+   "a tall tree"
+  ]
+ },
+ "fleur": {
+  "sujet": "a flower",
+  "vue": "front view",
+  "variantes": [
+   "a pink flower",
+   "a red tulip",
+   "a yellow sunflower",
+   "a white daisy",
+   "a blue flower",
+   "a purple flower",
+   "a red poppy",
+   "an orange flower",
+   "a rose",
+   "a bunch of flowers"
+  ]
+ },
+ "soleil": {
+  "sujet": "the sun",
+  "vue": "front view",
+  "variantes": [
+   "a yellow sun with rays",
+   "a big round sun",
+   "a smiling sun",
+   "an orange sun",
+   "a sun with short rays",
+   "a sun with long rays",
+   "a bright sun",
+   "a small sun",
+   "a sun with wavy rays",
+   "a golden sun"
+  ]
+ },
+ "lune": {
+  "sujet": "the moon",
+  "vue": "front view",
+  "variantes": [
+   "a crescent moon",
+   "a full moon",
+   "a yellow crescent moon",
+   "a white full moon",
+   "a half moon",
+   "a sleepy crescent moon",
+   "a moon with craters",
+   "a big full moon",
+   "a thin crescent moon",
+   "a pale moon"
+  ]
+ },
+ "etoile": {
+  "sujet": "a star",
+  "vue": "front view",
+  "variantes": [
+   "a yellow star",
+   "a golden star",
+   "a big star",
+   "a small star",
+   "two stars",
+   "a shiny star",
+   "a five-pointed star",
+   "three stars",
+   "a white star",
+   "a sparkling star"
+  ]
+ },
+ "nuage": {
+  "sujet": "a cloud",
+  "vue": "front view",
+  "variantes": [
+   "a white cloud",
+   "a fluffy cloud",
+   "a grey cloud",
+   "a small cloud",
+   "a big cloud",
+   "two clouds",
+   "a round cloud",
+   "a long cloud",
+   "a light blue cloud",
+   "a puffy cloud"
+  ]
+ },
+ "pluie": {
+  "sujet": "rain",
+  "vue": "front view",
+  "variantes": [
+   "a grey cloud with raindrops",
+   "blue raindrops",
+   "a cloud with heavy rain",
+   "a single raindrop",
+   "a dark cloud with rain",
+   "a few raindrops",
+   "a white cloud with light rain",
+   "a teardrop-shaped raindrop",
+   "big raindrops",
+   "a cloud raining"
+  ]
+ },
+ "neige": {
+  "sujet": "snow",
+  "vue": "front view",
+  "variantes": [
+   "a snowflake",
+   "a white snowflake",
+   "a blue snowflake",
+   "three snowflakes",
+   "a big snowflake",
+   "a small snowflake",
+   "a snowflake with six branches",
+   "a light blue and white snowflake",
+   "a fluffy snowflake",
+   "two snowflakes"
+  ]
+ },
+ "vague": {
+  "sujet": "a wave",
+  "vue": "side view",
+  "variantes": [
+   "a blue wave",
+   "a big curling wave",
+   "a small wave",
+   "a turquoise wave",
+   "a wave with white foam",
+   "a dark blue wave",
+   "two waves",
+   "a gentle wave",
+   "a tall wave",
+   "a light blue wave"
+  ]
+ },
+ "caillou": {
+  "sujet": "a stone",
+  "vue": "front view",
+  "variantes": [
+   "a grey stone",
+   "a round pebble",
+   "a smooth flat stone",
+   "a brown stone",
+   "a pile of pebbles",
+   "a white pebble",
+   "a small stone",
+   "a big rock",
+   "a speckled stone",
+   "a dark grey stone"
+  ]
+ },
+ "arc-en-ciel": {
+  "sujet": "a rainbow",
+  "vue": "front view",
+  "variantes": [
+   "a rainbow",
+   "a rainbow with soft colors",
+   "a big rainbow",
+   "a small rainbow",
+   "a rainbow arc",
+   "a bright rainbow",
+   "a thin rainbow",
+   "a double rainbow",
+   "a wide rainbow",
+   "a pastel rainbow"
+  ]
+ },
+ "feu": {
+  "sujet": "a flame",
+  "vue": "front view",
+  "variantes": [
+   "an orange flame",
+   "a small campfire",
+   "a red and yellow flame",
+   "a candle flame",
+   "a tall flame",
+   "a big flame",
+   "a small flame",
+   "a flame with three tips",
+   "a yellow flame",
+   "a bright fire"
+  ]
+ },
+ "feuille": {
+  "sujet": "a leaf",
+  "vue": "front view",
+  "variantes": [
+   "a green leaf",
+   "an orange autumn leaf",
+   "a red maple leaf",
+   "a yellow leaf",
+   "a brown leaf",
+   "an oak leaf",
+   "a small green leaf",
+   "a big leaf",
+   "two leaves",
+   "a leaf with veins"
+  ]
+ }
+}

@@ -1,0 +1,10 @@
+# PyTorch s'installe à part, AVANT ce fichier, avec CUDA 12.8 pour les
+# cartes RTX 50 (voir README.md) :
+#   pip install torch --index-url https://download.pytorch.org/whl/cu128
+diffusers>=0.32
+transformers>=4.46
+accelerate>=1.0
+sentencepiece
+protobuf
+rembg[cpu]>=2.0.60
+pillow>=10.4
