@@ -73,19 +73,30 @@ Rien d'autre à faire : la notion entre dans le graphe immédiatement. Après un
 ajout, lancer `npm run test:graphe` pour vérifier que la marche aléatoire garde
 sa qualité (voir plus bas).
 
-## Substituer les illustrations définitives
+## Les illustrations : plusieurs par notion
 
-Déposer les images dans `img/` (nommées par identifiant, voir `img/README.md`
-pour le cahier des charges), puis remplacer l'emoji de chaque ligne par le
-chemin :
+`img/images.js` donne, pour chaque notion, une liste d'images (dix variantes du
+sujet : des chiens différents, des pommes rouges, vertes, coupées…). Elles sont
+générées sur le PC de la maison et triées à la main : voir
+[`outils/images/README.md`](../outils/images/README.md) et le cahier des charges
+dans [`img/README.md`](img/README.md). Une notion sans image garde son emoji :
+les deux coexistent.
 
-```js
-["img/chien.webp", "chien", "animal", ["poil", "pattes", "queue", "maison", "brun"]],
-```
+- **Une image par passage.** Quand une notion entre sur le plateau, une de ses
+  images est tirée au hasard (pas la même que la fois d'avant), et elle la garde
+  tant qu'elle y reste : l'image que l'enfant a désignée devient le centre, la
+  même. *Retour* rend exactement les images d'avant.
+- **Chargées à la demande.** Jamais toutes : le plateau affiché, les neuf plateaux
+  qu'une tape sur une voisine peut amener, et le prochain *Au hasard* sont
+  préparés et préchargés ; le reste est oublié. Les images d'un plateau sont
+  décodées avant l'échange, qui se fait donc toujours d'un coup (au plus
+  `CONFIG.attenteImages` d'attente, 400 ms, si la liseuse traîne).
+- **Hors ligne,** une image jamais vue (donc pas dans la copie du service worker)
+  ou un fichier manquant laisse la place à l'emoji.
 
-Les images à chemin sont préchargées au démarrage, donc le remplacement des dix
-images reste un seul repaint. Emoji et chemins peuvent coexister pendant la
-transition.
+On peut aussi mettre un chemin directement dans `NOTIONS` à la place de l'emoji
+(`["img/chien.webp", "chien", …]`) : il sert quand la notion n'a rien dans
+`images.js`.
 
 ## Le graphe d'association
 

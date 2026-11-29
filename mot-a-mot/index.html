@@ -214,6 +214,9 @@ html.eink #plateau::after {
      - étiquettes : 3 à 6, prises exclusivement dans VOCABULAIRE ci-dessous.
      Ajouter une notion = ajouter une ligne. Rien d'autre.
      ==================================================================== -->
+<!-- Les illustrations, plusieurs par notion (voir img/README.md). Fichier
+     local : il se charge aussi depuis un file://. -->
+<script src="img/images.js"></script>
 <script id="donnees">
 const VOCABULAIRE = {
   forme:   ["rond", "long", "plat", "petit", "grand"],
@@ -454,6 +457,9 @@ validerNotions(NOTIONS);
     // temps de se redessiner. Les boutons de la barre et le clavier ne sont
     // pas concernés. 0 pour désactiver.
     attenteEntreNavigations: 1500,
+    // Une image pas encore décodée retient le plateau au plus ce temps
+    // (en ms) ; au-delà, il s'affiche quand même et l'image arrive après.
+    attenteImages: 400,
   };
 
   const SVG = "http://www.w3.org/2000/svg";
@@ -468,26 +474,6 @@ validerNotions(NOTIONS);
   let cercles = [];
   let fils = [];
 
-  // Un nœud DOM par notion, construit une fois pour toutes et déplacé d'une
-  // forme à l'autre : les <img> restent décodées, donc le repaint est immédiat
-  // et unique. (Une notion n'est jamais affichée deux fois à la fois.)
-  const noeuds = new Map();
-  for (const n of NOTIONS) {
-    let el;
-    if (estChemin(n[0])) {
-      el = new Image();
-      el.src = n[0];
-      el.alt = "";
-      el.decoding = "sync";
-      el.draggable = false;
-    } else {
-      el = document.createElement("span");
-      el.className = "glyphe";
-      el.textContent = n[0];
-    }
-    noeuds.set(n[1], el);
-  }
-
   let etat = null;
   const historique = [];
   let navigations = 0;
@@ -500,11 +486,84 @@ validerNotions(NOTIONS);
     if (VOISINES_PERMISES.includes(memo)) nombre = memo;
   } catch (_) {}
 
+  // ---- Les images : plusieurs par notion, chargées à la demande ----
+  // img/images.js donne, pour chaque notion, ses illustrations ; sans elles,
+  // l'emoji du tableau. Une image est tirée au hasard quand la notion entre
+  // sur le plateau, et la garde tant qu'elle y reste : l'image que l'enfant a
+  // désignée devient le centre, la même. On ne charge jamais tout : seulement
+  // le plateau affiché et ceux qu'une tape peut amener (les suites de chaque
+  // voisine, et le prochain hasard). Une image qui ne charge pas (hors ligne,
+  // fichier manquant) laisse la place à l'emoji.
+  const MANIFESTE = (typeof IMAGES === "object" && IMAGES) || {};
+  const notionParId = new Map(NOTIONS.map((n) => [n[1], n]));
+  const casses = new Set();
+  const derniere = new Map(); // identifiant → dernière image montrée
+  const noeuds = new Map();   // image → élément, pour les plateaux en vue
+  let suivants = [];          // l'état préparé pour chaque voisine
+  let hasardPret = null;      // et pour le prochain « Au hasard »
+  let enCours = false;        // une navigation attend ses images
+
+  function variantes(notion) {
+    const liste = Array.isArray(MANIFESTE[notion[1]]) ? MANIFESTE[notion[1]].filter((s) => !casses.has(s)) : [];
+    return liste.length ? liste : [notion[0]];
+  }
+
+  function tirerImage(notion) {
+    const v = variantes(notion);
+    const autres = v.length > 1 ? v.filter((s) => s !== derniere.get(notion[1])) : v;
+    return autres[Math.floor(Math.random() * autres.length)];
+  }
+
+  // Donne ses images à un état : celles d'une notion déjà à l'écran restent.
+  function habiller(nouveau, precedent) {
+    const images = {};
+    for (const n of [nouveau.centre].concat(nouveau.coins)) {
+      const garde = precedent && precedent.images && precedent.images[n[1]];
+      images[n[1]] = garde && !casses.has(garde) ? garde : tirerImage(n);
+    }
+    nouveau.images = images;
+    return nouveau;
+  }
+
+  function noeud(src) {
+    let el = noeuds.get(src);
+    if (el) return el;
+    if (estChemin(src)) {
+      el = new Image();
+      el.alt = "";
+      el.decoding = "sync";
+      el.draggable = false;
+      el.addEventListener("error", function () { casses.add(src); remplacerCasse(src, el); });
+      el.src = src;
+    } else {
+      el = document.createElement("span");
+      el.className = "glyphe";
+      el.textContent = src;
+    }
+    noeuds.set(src, el);
+    return el;
+  }
+
+  function imageDe(notion, e) {
+    const src = (e || etat).images[notion[1]];
+    return src && !casses.has(src) ? src : notion[0];
+  }
+
   function afficher(forme, notion) {
-    const el = noeuds.get(notion[1]);
+    const src = imageDe(notion);
+    const el = noeud(src);
+    derniere.set(notion[1], src);
+    forme.dataset.notion = notion[1];
     if (forme.firstChild !== el || forme.childNodes.length !== 1) {
       forme.textContent = "";
       forme.appendChild(el);
+    }
+  }
+
+  // Une image à l'écran ne charge pas : son emoji prend la place.
+  function remplacerCasse(src, el) {
+    for (const forme of [plaque].concat(cercles)) {
+      if (forme.firstChild === el) afficher(forme, notionParId.get(forme.dataset.notion));
     }
   }
 
@@ -518,6 +577,50 @@ validerNotions(NOTIONS);
     boutonRetour.disabled = historique.length === 0;
   }
 
+  function versAuHasard() {
+    let vers;
+    do vers = NOTIONS[Math.floor(Math.random() * NOTIONS.length)];
+    while (etat && vers === etat.centre && NOTIONS.length > 1);
+    return vers;
+  }
+
+  // Les plateaux qu'une tape peut amener, préparés et préchargés d'avance ;
+  // tout le reste est oublié (le navigateur libère la mémoire).
+  function preparer() {
+    suivants = etat.coins.map((c) => habiller(etatSuivant(NOTIONS, etat, c, undefined, nombre), etat));
+    hasardPret = habiller(etatSuivant(NOTIONS, etat, versAuHasard(), undefined, nombre), null);
+    const garder = new Set();
+    for (const e of [etat, hasardPret].concat(suivants))
+      for (const n of [e.centre].concat(e.coins)) garder.add(imageDe(n, e));
+    for (const src of garder) noeud(src);
+    for (const src of [...noeuds.keys()]) if (!garder.has(src)) noeuds.delete(src);
+  }
+
+  // Passer à un état. Les images d'un plateau sont toujours décodées avant
+  // l'échange : il se fait d'un coup, jamais image par image. Avec des emoji
+  // (ou des images déjà prêtes), c'est immédiat.
+  function montrer(nouveau, garderHistorique) {
+    const attendre = [];
+    for (const n of [nouveau.centre].concat(nouveau.coins)) {
+      const el = noeud(imageDe(n, nouveau));
+      if (el.tagName === "IMG" && !(el.complete && el.naturalWidth > 0)) attendre.push(el);
+    }
+    const appliquer = function () {
+      enCours = false;
+      if (garderHistorique !== false && etat) historique.push(etat);
+      etat = nouveau;
+      navigations++;
+      if (CONFIG.flashAntiGhosting && navigations % CONFIG.flashToutesLes === 0) purgerDalle();
+      rendre();
+      preparer();
+    };
+    if (!attendre.length) { appliquer(); return Promise.resolve(); }
+    enCours = true;
+    const decodees = Promise.all(attendre.map((el) => el.decode().catch(function () {})));
+    const delai = new Promise((ok) => setTimeout(ok, CONFIG.attenteImages));
+    return Promise.race([decodees, delai]).then(appliquer);
+  }
+
   function purgerDalle() {
     if (typeof motAMot.rafraichirDalle === "function") {
       motAMot.rafraichirDalle();
@@ -529,29 +632,23 @@ validerNotions(NOTIONS);
     });
   }
 
-  function aller(vers, garderHistorique) {
-    if (garderHistorique !== false && etat) historique.push(etat);
-    etat = etatSuivant(NOTIONS, etat, vers, undefined, nombre);
-    navigations++;
-    if (CONFIG.flashAntiGhosting && navigations % CONFIG.flashToutesLes === 0) purgerDalle();
-    rendre();
+  function aller(vers) {
+    return montrer(habiller(etatSuivant(NOTIONS, etat, vers, undefined, nombre), etat));
   }
 
   function naviguerCoin(i) {
-    if (etat && etat.coins[i]) aller(etat.coins[i]);
+    if (enCours || !etat || !etat.coins[i]) return;
+    montrer(suivants[i] || habiller(etatSuivant(NOTIONS, etat, etat.coins[i], undefined, nombre), etat));
   }
 
   function auHasard() {
-    let vers;
-    do vers = NOTIONS[Math.floor(Math.random() * NOTIONS.length)];
-    while (etat && vers === etat.centre && NOTIONS.length > 1);
-    aller(vers);
+    if (enCours) return;
+    montrer(hasardPret || habiller(etatSuivant(NOTIONS, etat, versAuHasard(), undefined, nombre), null));
   }
 
   function retour() {
-    if (historique.length === 0) return;
-    etat = historique.pop();
-    rendre();
+    if (enCours || historique.length === 0) return;
+    montrer(historique.pop(), false);
   }
 
   // ---- Les cercles et leurs fils, autant que de voisines ----
@@ -583,10 +680,15 @@ validerNotions(NOTIONS);
     try { localStorage.setItem("motamot.voisines", String(n)); } catch (_) {}
     // L'historique tient des états à l'ancien nombre d'images : il repart.
     historique.length = 0;
-    const centre = etat && etat.centre;
+    const ancien = etat;
     etat = null;
+    suivants = [];
+    hasardPret = null;
+    enCours = false;
     construire();
-    if (centre) aller(centre, false); else auHasard();
+    // Le centre reste, avec son image.
+    if (ancien) montrer(habiller(etatSuivant(NOTIONS, null, ancien.centre, undefined, nombre), ancien), false);
+    else auHasard();
   }
 
   // ---- Disposition, mesurée et non estimée ----
@@ -792,12 +894,14 @@ validerNotions(NOTIONS);
     changerNombre: changerNombre,
     get nombre() { return nombre; },
     // Pour les tests et les journaux : aller à une notion par son identifiant.
+    // La promesse se résout une fois le plateau affiché (images décodées).
     aller: function (id) {
-      const n = NOTIONS.find(function (x) { return x[1] === id; });
-      if (n) aller(n);
-      return !!n;
+      const n = notionParId.get(id);
+      return n ? aller(n).then(function () { return true; }) : Promise.resolve(false);
     },
     get etat() { return etat; },
+    // Les images en mémoire : le plateau affiché et ceux qu'une tape amène.
+    get imagesEnMemoire() { return [...noeuds.keys()]; },
     get historique() { return historique; },
   };
   window.motAMot = motAMot;

@@ -377,10 +377,11 @@ test("purge de la dalle : le voile noir apparaît une frame puis disparaît ; AP
   await contexte.close();
 });
 
-test("critère 10 : une notion avec un chemin d'image est rendue en <img> préchargée", async () => {
+test("critère 10 : une notion avec un chemin d'image est rendue en <img>, décodée avant d'être montrée", async () => {
   // Copie temporaire de la page avec une ligne de plus, et une vraie image à côté.
   const dossier = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "motamot-"));
   fs.mkdirSync(path.join(dossier, "img"));
+  fs.writeFileSync(path.join(dossier, "img", "images.js"), "var IMAGES = {};");
   fs.writeFileSync(path.join(dossier, "img", "exemple.svg"),
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><circle cx="5" cy="5" r="4"/></svg>');
   const html = fs.readFileSync(CHEMIN_HTML, "utf8").replace(
@@ -396,8 +397,8 @@ test("critère 10 : une notion avec un chemin d'image est rendue en <img> préch
   page.on("pageerror", (e) => erreurs.push(String(e)));
   await page.goto("file://" + copie);
   await page.waitForFunction(() => window.motAMot && window.motAMot.etat);
-  const rendu = await page.evaluate(() => {
-    const ok = motAMot.aller("exemple");
+  const rendu = await page.evaluate(async () => {
+    const ok = await motAMot.aller("exemple");
     const img = document.querySelector("#centre img");
     return {
       ok,
@@ -413,8 +414,110 @@ test("critère 10 : une notion avec un chemin d'image est rendue en <img> préch
   assert.equal(rendu.centre, "exemple");
   assert.equal(rendu.img, true, "la notion à chemin est rendue en <img>");
   assert.equal(rendu.alt, "", "aucun texte alternatif affichable");
-  assert.equal(rendu.chargee, true, "l'image est préchargée et décodée");
+  assert.equal(rendu.chargee, true, "l'image est chargée et décodée quand le plateau change");
   assert.equal(rendu.glyphesAilleurs, 9, "les neuf voisines restent des glyphes");
+  await contexte.close();
+  fs.rmSync(dossier, { recursive: true, force: true });
+});
+
+test("plusieurs images par notion (img/images.js) : chargées à la demande, la même du coin au centre, l'emoji si l'image manque", async () => {
+  const { charger } = require("./charger");
+  const { NOTIONS } = charger();
+  const dossier = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "motamot-"));
+  fs.mkdirSync(path.join(dossier, "img"));
+  const manifeste = {};
+  for (const n of NOTIONS) {
+    manifeste[n[1]] = [];
+    if (n[1] === "chien") { manifeste.chien.push("img/chien/absente.webp"); continue; } // fichier manquant
+    fs.mkdirSync(path.join(dossier, "img", n[1]));
+    for (let v = 1; v <= 3; v++) {
+      const f = "img/" + n[1] + "/0" + v + ".svg";
+      fs.writeFileSync(path.join(dossier, f), '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="' + (3 * v) + '" height="9"/></svg>');
+      manifeste[n[1]].push(f);
+    }
+  }
+  fs.writeFileSync(path.join(dossier, "img", "images.js"), "var IMAGES = " + JSON.stringify(manifeste) + ";");
+  const copie = path.join(dossier, "index.html");
+  fs.writeFileSync(copie, fs.readFileSync(CHEMIN_HTML, "utf8"));
+
+  const contexte = await navigateur.newContext({ viewport: { width: 1024, height: 768 } });
+  const page = await contexte.newPage();
+  const erreurs = [];
+  const demandees = new Set();
+  page.on("pageerror", (e) => erreurs.push(String(e)));
+  page.on("request", (r) => { if (/\/img\/.+\.(svg|webp)$/.test(r.url())) demandees.add(r.url()); });
+  await page.goto("file://" + copie);
+  await page.waitForFunction(() => window.motAMot && window.motAMot.etat);
+  await page.waitForFunction(() => document.querySelectorAll("#plateau img").length === 10);
+
+  // Jamais tout : le plateau, ses neuf suites et le prochain hasard, au plus.
+  const enMemoire = await page.evaluate(() => motAMot.imagesEnMemoire.length);
+  assert.ok(enMemoire <= 10 * 11, "trop d'images gardées : " + enMemoire);
+  assert.ok(demandees.size < (NOTIONS.length - 1) * 3 / 2, "trop d'images demandées : " + demandees.size);
+
+  // L'image désignée devient le centre, la même ; Retour rend les mêmes images.
+  const srcs = () => page.evaluate(() => [...document.querySelectorAll("#plateau .forme")].map((f) => f.firstChild && (f.firstChild.getAttribute("src") || f.firstChild.textContent)));
+  const avant = await srcs();
+  const coin = await page.getAttribute("#coin-3 img", "src");
+  await page.keyboard.press("3");
+  await page.waitForFunction((c) => document.querySelector("#centre img") && document.querySelector("#centre img").getAttribute("src") === c, coin);
+  await page.keyboard.press("Backspace");
+  await page.waitForFunction((a) => JSON.stringify([...document.querySelectorAll("#plateau .forme")].map((f) => f.firstChild && (f.firstChild.getAttribute("src") || f.firstChild.textContent))) === JSON.stringify(a), avant);
+
+  // Une notion revient avec une autre de ses images, pas toujours la même.
+  const vues = new Set();
+  for (let i = 0; i < 6; i++) {
+    await page.evaluate(() => motAMot.aller("chat"));
+    vues.add(await page.getAttribute("#centre img", "src"));
+    await page.evaluate(() => motAMot.aller("soleil"));
+  }
+  assert.ok(vues.size >= 2, "toujours la même image : " + [...vues]);
+
+  // Image manquante : l'emoji prend la place, sans erreur.
+  await page.evaluate(() => motAMot.aller("chien"));
+  await page.waitForFunction(() => document.querySelector("#centre .glyphe") && document.querySelector("#centre .glyphe").textContent === "🐕");
+  assert.deepEqual(erreurs, []);
+  await contexte.close();
+  fs.rmSync(dossier, { recursive: true, force: true });
+});
+
+test("revue des images : écarter, reprendre, télécharger images.js et rejets.json", async () => {
+  const dossier = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "revue-"));
+  fs.mkdirSync(path.join(dossier, "img", "chien"), { recursive: true });
+  const fichiers = ["01", "02", "03-t1"].map((n) => "img/chien/" + n + ".svg");
+  for (const f of fichiers) fs.writeFileSync(path.join(dossier, f), '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><circle cx="5" cy="5" r="4"/></svg>');
+  fs.writeFileSync(path.join(dossier, "img", "candidats.js"), "var CANDIDATS = " + JSON.stringify({ chien: fichiers }) + ";");
+  fs.writeFileSync(path.join(dossier, "img", "images.js"), "var IMAGES = {};");
+  fs.copyFileSync(path.join(path.dirname(CHEMIN_HTML), "revue.html"), path.join(dossier, "revue.html"));
+
+  const contexte = await navigateur.newContext({ acceptDownloads: true });
+  const page = await contexte.newPage();
+  const erreurs = [];
+  page.on("pageerror", (e) => erreurs.push(String(e)));
+  await page.goto("file://" + path.join(dossier, "revue.html"));
+  assert.match(await page.textContent("#compte"), /3 gardées sur 3/);
+  await page.click("[data-fichier='img/chien/02.svg']");
+  await page.click("[data-fichier='img/chien/01.svg']");
+  await page.click("[data-fichier='img/chien/01.svg']");
+  assert.match(await page.textContent("#compte"), /2 gardées sur 3/);
+  assert.equal(await page.getAttribute("[data-fichier='img/chien/02.svg']", "aria-pressed"), "true");
+
+  const lire = async (bouton) => {
+    const [t] = await Promise.all([page.waitForEvent("download"), page.click(bouton)]);
+    return [t.suggestedFilename(), fs.readFileSync(await t.path(), "utf8")];
+  };
+  const [nomImages, images] = await lire("#exporter");
+  assert.equal(nomImages, "images.js");
+  const IMAGES = new Function(images + "; return IMAGES;")();
+  assert.deepEqual(IMAGES, { chien: ["img/chien/01.svg", "img/chien/03-t1.svg"] });
+  const [nomRejets, rejets] = await lire("#rejets");
+  assert.equal(nomRejets, "rejets.json");
+  assert.deepEqual(JSON.parse(rejets), ["img/chien/02.svg"]);
+
+  // Le tri est retenu au rechargement.
+  await page.reload();
+  assert.match(await page.textContent("#compte"), /2 gardées sur 3/);
+  assert.deepEqual(erreurs, []);
   await contexte.close();
   fs.rmSync(dossier, { recursive: true, force: true });
 });
