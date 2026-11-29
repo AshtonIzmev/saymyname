@@ -1031,14 +1031,14 @@
     try {
       const blob = await S.exporter();
       const date = new Date().toISOString().slice(0, 10);
-      const lien = h("a", { href: URL.createObjectURL(blob), download: "flashcards-" + date + ".json" });
+      const lien = h("a", { href: URL.createObjectURL(blob), download: "flashcards-" + date + ".zip" });
       document.body.append(lien);
       lien.click();
       lien.remove();
       setTimeout(() => URL.revokeObjectURL(lien.href), 60000);
       try { localStorage.setItem(CLE_SAUVEGARDE, String(Date.now())); } catch (_) {}
       const mo = Math.max(0.1, Math.round(blob.size / 104857.6) / 10);
-      message(msg, "Sauvegarde téléchargée (" + mo + " Mo) : flashcards-" + date + ".json, dans les téléchargements.");
+      message(msg, "Sauvegarde téléchargée (" + mo + " Mo) : flashcards-" + date + ".zip, dans les téléchargements.");
       afficherDerniereSauvegarde();
     } catch (e) {
       message(msg, "Échec de l'export : " + e.message, true);

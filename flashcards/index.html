@@ -175,13 +175,14 @@
     <div id="reserve" class="reserve"></div>
 
     <h2>Sauvegarde</h2>
-    <p class="discret">Tout est enregistré sur cet appareil seulement. Exporter télécharge un
-      fichier avec les cartes, les photos et les progrès des enfants : à garder
-      en lieu sûr, ou à importer sur un autre appareil (l'import remplace tout ce qu'il contient).</p>
+    <p class="discret">Tout est enregistré sur cet appareil seulement. Exporter télécharge une
+      archive .zip avec les cartes, les photos et les progrès des enfants : à garder
+      en lieu sûr, ou à importer sur un autre appareil (l'import remplace tout ce qu'il contient).
+      Les anciennes sauvegardes .json s'importent toujours.</p>
     <p id="sauvegarde-statut" class="discret"></p>
     <div class="rangee">
       <button type="button" class="bouton" id="exporter">Exporter</button>
-      <label class="bouton secondaire">Importer<input type="file" id="importer-sauvegarde" accept="application/json,.json" hidden></label>
+      <label class="bouton secondaire">Importer<input type="file" id="importer-sauvegarde" accept=".zip,application/zip,application/json,.json" hidden></label>
     </div>
     <p id="sauvegarde-message" class="message" role="status"></p>
 

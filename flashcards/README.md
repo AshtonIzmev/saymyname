@@ -274,7 +274,11 @@ ajout d'emoji dans `graines.js`, relancer `polices/emoji/fabriquer.py`.
 ## Données et sauvegarde
 
 Pas de serveur. Tout vit sur l'appareil, dans le stockage du navigateur
-(IndexedDB) : cartes, photos, boîtes, séances, révisions. Une séance n'attend
+(IndexedDB) : cartes, photos, boîtes, séances, révisions. Un magasin par sorte
+d'enregistrement : une note n'écrit que son entrée et sa révision, pas tout
+l'état, si bien qu'un paquet plein de photos ne ralentit pas les séances. Une
+installation d'avant (tout l'état en un seul enregistrement) est répartie une
+fois, au premier lancement, sans rien perdre. Une séance n'attend
 jamais le réseau, et rien ne sort de la tablette. L'application demande au
 navigateur de ne pas effacer ces données pour gagner de la place. Si une écriture
 est refusée (stockage plein), le départ l'affiche en rouge : exporter, puis
@@ -284,14 +288,17 @@ aussi : rien ne survivra à la fermeture.
 C'est aussi le **seul exemplaire**. Effacer les données de Chrome, réinitialiser ou
 perdre la tablette, et tout est perdu. D'où la sauvegarde, dans *Parent → Réglages* :
 
-- **Exporter** télécharge un fichier `flashcards-AAAA-MM-JJ.json` (dossier
-  *Téléchargements*) : tout l'état, avec chaque photo dedans.
-  Compter quelques dizaines de Mo une fois le paquet rempli de photos.
+- **Exporter** télécharge une archive `flashcards-AAAA-MM-JJ.zip` (dossier
+  *Téléchargements*) : `sauvegarde.json` (tout l'état) et chaque photo dans son
+  fichier (`medias/…webp`), telle quelle. Elle s'ouvre avec n'importe quel outil
+  zip. Compter à peu près la taille des photos.
   Le garder en lieu sûr (Drive, ordinateur, clé USB). Il contient les prénoms
   et les photos des enfants en clair : c'est un fichier de famille, pas un
   fichier à laisser traîner sur une tablette partagée.
 - **Importer**, sur un autre appareil (ou le même après une réinitialisation),
-  après confirmation, **remplace tout** ce qu'il contient par la sauvegarde. Ce
+  après confirmation, **remplace tout** ce qu'il contient par la sauvegarde.
+  Une archive refaite par un autre outil (compressée) s'importe aussi, comme
+  les anciennes sauvegardes `.json`. Ce
   n'est pas une fusion : deux appareils ne doivent pas être utilisés en parallèle,
   le dernier importé gagne.
 
@@ -349,9 +356,6 @@ tous les enfants (c'est le cas aujourd'hui).
 
 Limites connues, laissées telles quelles pour l'instant :
 
-- chaque note réécrit tout l'état en un seul enregistrement, et l'export
-  construit un seul fichier JSON avec les photos encodées dedans : au-delà de
-  quelques centaines de photos, prévoir un export en archive ;
 - le mode *Choisir* à deux images laisse une chance sur deux au hasard, et le
   distracteur est toujours d'une autre catégorie : trois images et des
   distracteurs plus proches à mesure que la carte monte sont la suite logique ;
